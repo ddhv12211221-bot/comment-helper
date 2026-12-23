@@ -1,0 +1,1906 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>國中評語小助手｜導師・科任期末評語產生器</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Noto Sans TC', 'Inter', -apple-system, BlinkMacSystemFont, 'Microsoft JhengHei', sans-serif;
+      background-color: #f4f6f9;
+      color: #1e293b;
+    }
+    .tag-btn {
+      transition: all 0.15s ease;
+    }
+    .tag-btn:hover {
+      transform: translateY(-1px);
+    }
+    .tag-strength {
+      background-color: #ffffff;
+      border: 1.5px solid #cbd5e1;
+      color: #334155;
+    }
+    .tag-strength.active {
+      background-color: #0f766e;
+      border-color: #0f766e;
+      color: #ffffff;
+      box-shadow: 0 2px 6px rgba(15, 118, 110, 0.25);
+    }
+    .tag-growth {
+      background-color: #fffaf5;
+      border: 1.5px solid #fdba74;
+      color: #9a3412;
+    }
+    .tag-growth.active {
+      background-color: #ea580c;
+      border-color: #ea580c;
+      color: #ffffff;
+      box-shadow: 0 2px 6px rgba(234, 88, 12, 0.25);
+    }
+    .tag-talent {
+      background-color: #f5f3ff;
+      border: 1.5px solid #c4b5fd;
+      color: #5b21b6;
+    }
+    .tag-talent.active {
+      background-color: #7c3aed;
+      border-color: #7c3aed;
+      color: #ffffff;
+      box-shadow: 0 2px 6px rgba(124, 58, 237, 0.25);
+    }
+    .tag-role {
+      background-color: #eff6ff;
+      border: 1.5px solid #93c5fd;
+      color: #1e40af;
+    }
+    .tag-role.active {
+      background-color: #2563eb;
+      border-color: #2563eb;
+      color: #ffffff;
+      box-shadow: 0 2px 6px rgba(37, 99, 235, 0.25);
+    }
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .toast-anim {
+      animation: toastIn 0.2s ease-out;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Privacy Notice Bar -->
+  <div id="privacyBanner" class="bg-slate-800 text-slate-100 text-xs sm:text-sm px-4 py-2.5 border-b border-slate-700">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2">
+        <i data-lucide="shield-check" class="w-4 h-4 text-teal-400 shrink-0"></i>
+        <span>所有資料僅儲存在這台裝置的瀏覽器本機，<strong>不會上傳至任何伺服器</strong>。使用共用電腦時，建議先匯出 CSV 備份再清除資料。</span>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="btnClearAllData" type="button" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-rose-600/90 hover:bg-rose-600 text-white text-xs font-medium transition">
+          <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>清除所有資料
+        </button>
+        <button id="btnDismissBanner" type="button" class="px-2 py-1 rounded-md bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs transition">
+          收合提醒
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Header -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-teal-700 to-slate-800 text-white flex items-center justify-center shadow-sm">
+          <i data-lucide="pen-tool" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-bold text-slate-900 tracking-tight flex items-center gap-2">
+            國中評語小助手
+            <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-teal-50 text-teal-700 border border-teal-200">國中專用版</span>
+          </h1>
+          <p class="text-xs text-slate-500">導師、科任都能用的期末評語產生器（專為 7～9 年級青少年語境設計）</p>
+        </div>
+      </div>
+
+      <!-- Mode Switcher -->
+      <div class="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200" role="tablist">
+        <button id="tabHomeroom" type="button" role="tab" aria-selected="true"
+          class="px-3.5 py-2 rounded-lg text-sm font-semibold transition flex items-center gap-1.5 bg-white text-slate-900 shadow-sm">
+          <i data-lucide="users" class="w-4 h-4 text-teal-700"></i>
+          <span>導師專區</span>
+        </button>
+        <button id="tabSubject" type="button" role="tab" aria-selected="false"
+          class="px-3.5 py-2 rounded-lg text-sm font-semibold transition flex items-center gap-1.5 text-slate-600 hover:text-slate-900">
+          <i data-lucide="star" class="w-4 h-4 text-amber-500"></i>
+          <span>科任專區</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-5 space-y-5">
+
+    <!-- ==================== HOMEROOM VIEW ==================== -->
+    <section id="viewHomeroom" class="space-y-5">
+      <!-- Global Settings Card -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <h2 class="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+            <i data-lucide="sliders-horizontal" class="w-4 h-4 text-teal-700"></i>全域設定
+          </h2>
+          <span class="text-xs text-slate-500">變更後，點選「產生評語」或「換個說法」即會套用</span>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-3">
+          <div>
+            <label for="hrClass" class="block text-xs font-medium text-slate-600 mb-1">班級</label>
+            <input id="hrClass" type="text" placeholder="例：705" value="705"
+              class="w-full px-3 py-1.5 text-sm rounded-lg border border-slate-300 focus:ring-2 focus:ring-teal-500 focus:border-teal-500 outline-none" />
+          </div>
+          <div>
+            <label for="hrTone" class="block text-xs font-medium text-slate-600 mb-1">語氣風格</label>
+            <select id="hrTone" class="w-full px-2.5 py-1.5 text-sm rounded-lg border border-slate-300 bg-white focus:ring-2 focus:ring-teal-500 outline-none">
+              <option value="warm">沉穩有溫度</option>
+              <option value="formal">正式書面</option>
+              <option value="witty">接地氣微幽默</option>
+              <option value="concise">精簡條列</option>
+            </select>
+          </div>
+          <div>
+            <label for="hrTarget" class="block text-xs font-medium text-slate-600 mb-1">對象</label>
+            <select id="hrTarget" class="w-full px-2.5 py-1.5 text-sm rounded-lg border border-slate-300 bg-white focus:ring-2 focus:ring-teal-500 outline-none">
+              <option value="student">寫給學生（你）</option>
+              <option value="parent">寫給家長（第三人稱）</option>
+            </select>
+          </div>
+          <div>
+            <label for="hrGrade" class="block text-xs font-medium text-slate-600 mb-1">年段</label>
+            <select id="hrGrade" class="w-full px-2.5 py-1.5 text-sm rounded-lg border border-slate-300 bg-white focus:ring-2 focus:ring-teal-500 outline-none">
+              <option value="g7">七年級（適應探索）</option>
+              <option value="g8">八年級（深化穩固）</option>
+              <option value="g9">九年級（會考衝刺）</option>
+            </select>
+          </div>
+          <div>
+            <label for="hrLength" class="block text-xs font-medium text-slate-600 mb-1">長度</label>
+            <select id="hrLength" class="w-full px-2.5 py-1.5 text-sm rounded-lg border border-slate-300 bg-white focus:ring-2 focus:ring-teal-500 outline-none">
+              <option value="short">精簡</option>
+              <option value="medium" selected>適中</option>
+              <option value="long">詳盡</option>
+            </select>
+          </div>
+          <div>
+            <label for="hrNameStyle" class="block text-xs font-medium text-slate-600 mb-1">稱呼</label>
+            <select id="hrNameStyle" class="w-full px-2.5 py-1.5 text-sm rounded-lg border border-slate-300 bg-white focus:ring-2 focus:ring-teal-500 outline-none">
+              <option value="given">只叫名字（冠宇）</option>
+              <option value="full">全名（林冠宇）</option>
+              <option value="none">不用稱呼（中立）</option>
+            </select>
+          </div>
+          <div>
+            <label for="hrMaxChars" class="block text-xs font-medium text-slate-600 mb-1">字數上限</label>
+            <input id="hrMaxChars" type="number" min="20" max="500" placeholder="不限"
+              class="w-full px-3 py-1.5 text-sm rounded-lg border border-slate-300 focus:ring-2 focus:ring-teal-500 outline-none" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Workspace Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+        <!-- Left: Student Roster & Progress -->
+        <aside class="lg:col-span-3 space-y-4">
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+            <div class="flex items-center justify-between">
+              <h2 class="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+                <i data-lucide="list" class="w-4 h-4 text-teal-700"></i>學生名單
+              </h2>
+              <button id="btnLoadSampleHr" type="button" class="text-xs font-medium text-teal-700 hover:text-teal-800 hover:underline">
+                放入範例
+              </button>
+            </div>
+
+            <div class="space-y-2">
+              <textarea id="hrRosterInput" rows="3" placeholder="一行一位，可含座號或從 Excel 貼上&#10;例如：&#10;01 林冠宇&#10;02 陳宥希"
+                class="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 focus:ring-2 focus:ring-teal-500 outline-none resize-y"></textarea>
+              <button id="btnAddHrStudents" type="button"
+                class="w-full py-1.5 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold transition flex items-center justify-center gap-1">
+                <i data-lucide="user-plus" class="w-3.5 h-3.5"></i>加入名單
+              </button>
+            </div>
+
+            <div class="border-t border-slate-100 pt-2">
+              <div class="flex items-center justify-between text-xs text-slate-500 mb-2">
+                <span id="hrProgressText">已完成 0 / 0 位</span>
+                <div class="flex items-center gap-1">
+                  <button id="btnHrPrev" type="button" title="上一位" class="p-1 rounded hover:bg-slate-100 text-slate-600 disabled:opacity-30">
+                    <i data-lucide="chevron-left" class="w-4 h-4"></i>
+                  </button>
+                  <button id="btnHrNext" type="button" title="下一位" class="p-1 rounded hover:bg-slate-100 text-slate-600 disabled:opacity-30">
+                    <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                  </button>
+                </div>
+              </div>
+              <div id="hrProgressBarWrap" class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden mb-2">
+                <div id="hrProgressBar" class="h-full bg-teal-600 transition-all duration-300" style="width: 0%"></div>
+              </div>
+              <ul id="hrStudentList" class="space-y-1 max-h-72 overflow-y-auto custom-scroll pr-1"></ul>
+            </div>
+          </div>
+
+          <!-- Batch Operations -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-2">
+            <h3 class="text-xs font-bold text-slate-700 uppercase tracking-wide flex items-center gap-1.5 mb-2">
+              <i data-lucide="layers" class="w-3.5 h-3.5 text-teal-700"></i>全班整理
+            </h3>
+            <button id="btnHrBatchGen" type="button" class="w-full py-2 px-3 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold transition flex items-center justify-center gap-1.5">
+              <i data-lucide="zap" class="w-3.5 h-3.5"></i>一次產生未完成的
+            </button>
+            <div class="grid grid-cols-2 gap-2">
+              <button id="btnHrOverview" type="button" class="py-1.5 px-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium transition flex items-center justify-center gap-1">
+                <i data-lucide="eye" class="w-3.5 h-3.5"></i>全班總覽
+              </button>
+              <button id="btnHrDupCheck" type="button" class="py-1.5 px-2 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-medium transition flex items-center justify-center gap-1">
+                <i data-lucide="search" class="w-3.5 h-3.5"></i>重複句檢查
+              </button>
+              <button id="btnHrCopyAll" type="button" class="py-1.5 px-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium transition flex items-center justify-center gap-1">
+                <i data-lucide="copy" class="w-3.5 h-3.5"></i>複製全部
+              </button>
+              <button id="btnHrExportCsv" type="button" class="py-1.5 px-2 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-medium transition flex items-center justify-center gap-1">
+                <i data-lucide="download" class="w-3.5 h-3.5"></i>匯出 Excel
+              </button>
+            </div>
+            <button id="btnHrClearClass" type="button" class="w-full py-1.5 rounded-lg text-rose-600 hover:bg-rose-50 text-xs font-medium transition">
+              清空全班名單
+            </button>
+          </div>
+        </aside>
+
+        <!-- Right: Trait Selection & Output -->
+        <div class="lg:col-span-9 space-y-4">
+          <!-- Current Student Header & Preview Tip -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div class="flex items-center gap-2">
+                <span id="hrActiveBadge" class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 text-xs font-semibold">尚未選取</span>
+                <h2 id="hrActiveName" class="text-lg font-bold text-slate-900">請先在左側加入或選擇學生</h2>
+              </div>
+              <p id="hrHoverPreview" class="text-xs text-slate-500 mt-1 flex items-center gap-1.5 min-h-[1.25rem]">
+                <i data-lucide="info" class="w-3.5 h-3.5 text-teal-600 shrink-0"></i>
+                <span>滑過或點選下方任一特質標籤，這裡會即時顯示預覽句型。</span>
+              </p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button id="btnHrClearTags" type="button" class="px-3 py-1.5 rounded-lg border border-slate-300 hover:bg-slate-50 text-slate-600 text-xs font-medium transition">
+                清除勾選
+              </button>
+              <span id="hrSelectedCount" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-teal-50 text-teal-700 border border-teal-200">已選 0 項</span>
+            </div>
+          </div>
+
+          <!-- Legend -->
+          <div class="flex flex-wrap items-center gap-3 text-xs text-slate-600 px-1">
+            <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-white border-2 border-slate-400"></span>優點特質</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-orange-50 border-2 border-orange-400"></span>成長提醒／期許</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-violet-50 border-2 border-violet-400"></span>亮點才能</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-blue-50 border-2 border-blue-400"></span>班級幹部／小老師</span>
+          </div>
+
+          <!-- 6 Trait Categories Container -->
+          <div id="hrCategoriesContainer" class="space-y-4"></div>
+
+          <!-- Extra Notes -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label for="hrOtherRoles" class="block text-xs font-bold text-slate-700 mb-1.5 flex items-center gap-1">
+                <i data-lucide="award" class="w-3.5 h-3.5 text-blue-600"></i>其他職務（選填，頓號分隔）
+              </label>
+              <input id="hrOtherRoles" type="text" placeholder="例：班聯會代表、童軍小隊長、英語歌比賽領唱"
+                class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:ring-2 focus:ring-teal-500 outline-none" />
+            </div>
+            <div>
+              <label for="hrTeacherNote" class="block text-xs font-bold text-slate-700 mb-1.5 flex items-center gap-1">
+                <i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-500"></i>老師補充具體事蹟（會放在評語前段）
+              </label>
+              <input id="hrTeacherNote" type="text" placeholder="例：校慶大隊接力拚到最後一棒、每天早自習主動協助收作業"
+                class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:ring-2 focus:ring-teal-500 outline-none" />
+            </div>
+          </div>
+
+          <!-- Output Editor Card -->
+          <div class="bg-white rounded-2xl border-2 border-teal-600/20 p-4 shadow-sm space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <h3 class="text-sm font-bold text-slate-900">評語輸出與編輯</h3>
+                <span id="hrCharCount" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">0 字</span>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <button id="btnHrGenerate" type="button" class="px-3.5 py-1.5 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 shadow-sm">
+                  <i data-lucide="sparkles" class="w-4 h-4"></i>產生評語
+                </button>
+                <button id="btnHrShuffle" type="button" class="px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs sm:text-sm font-medium transition flex items-center gap-1.5">
+                  <i data-lucide="dices" class="w-4 h-4"></i>換個說法
+                </button>
+                <button id="btnHrCopyOne" type="button" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs sm:text-sm font-medium transition flex items-center gap-1.5">
+                  <i data-lucide="copy" class="w-4 h-4"></i>複製
+                </button>
+              </div>
+            </div>
+            <textarea id="hrOutputText" rows="5" placeholder="勾選上方特質後點擊「產生評語」，也可在此直接手動潤飾（會自動儲存）。"
+              class="w-full p-3.5 text-sm leading-relaxed rounded-xl border border-slate-300 bg-slate-50/60 focus:bg-white focus:ring-2 focus:ring-teal-500 outline-none resize-y"></textarea>
+            <p class="text-[11px] text-slate-400">提醒：產生的評語僅供參考，請依學生實際互動與校務規定微調潤飾後再正式使用。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SUBJECT TEACHER VIEW ==================== -->
+    <section id="viewSubject" class="hidden space-y-5">
+      <!-- Subject Global Settings -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-4">
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
+          <div class="md:col-span-4">
+            <label for="subClassSelect" class="block text-xs font-medium text-slate-600 mb-1">目前任教班級（依科目獨立保存）</label>
+            <div class="flex gap-2">
+              <select id="subClassSelect" class="flex-1 px-2.5 py-1.5 text-sm rounded-lg border border-slate-300 bg-white focus:ring-2 focus:ring-amber-500 outline-none"></select>
+              <button id="btnSubDeleteClass" type="button" title="刪除此班" class="px-2.5 py-1.5 rounded-lg border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 text-xs font-medium transition">
+                刪除
+              </button>
+            </div>
+          </div>
+          <div class="md:col-span-2">
+            <label for="subTone" class="block text-xs font-medium text-slate-600 mb-1">語氣風格</label>
+            <select id="subTone" class="w-full px-2.5 py-1.5 text-sm rounded-lg border border-slate-300 bg-white focus:ring-2 focus:ring-amber-500 outline-none">
+              <option value="warm">沉穩有溫度</option>
+              <option value="formal">正式書面</option>
+              <option value="witty">接地氣微幽默</option>
+              <option value="concise">精簡條列</option>
+            </select>
+          </div>
+          <div class="md:col-span-2">
+            <label for="subTarget" class="block text-xs font-medium text-slate-600 mb-1">對象</label>
+            <select id="subTarget" class="w-full px-2.5 py-1.5 text-sm rounded-lg border border-slate-300 bg-white focus:ring-2 focus:ring-amber-500 outline-none">
+              <option value="parent">寫給家長（第三人稱）</option>
+              <option value="student">寫給學生（你）</option>
+            </select>
+          </div>
+          <div class="md:col-span-2">
+            <label for="subNameStyle" class="block text-xs font-medium text-slate-600 mb-1">稱呼</label>
+            <select id="subNameStyle" class="w-full px-2.5 py-1.5 text-sm rounded-lg border border-slate-300 bg-white focus:ring-2 focus:ring-amber-500 outline-none">
+              <option value="none">不用稱呼（中立）</option>
+              <option value="given">只叫名字</option>
+              <option value="full">全名</option>
+            </select>
+          </div>
+          <div class="md:col-span-2">
+            <label for="subMaxChars" class="block text-xs font-medium text-slate-600 mb-1">字數上限</label>
+            <input id="subMaxChars" type="number" min="20" max="400" placeholder="不限"
+              class="w-full px-3 py-1.5 text-sm rounded-lg border border-slate-300 focus:ring-2 focus:ring-amber-500 outline-none" />
+          </div>
+        </div>
+
+        <!-- Step 1: Subject Picker -->
+        <div>
+          <p class="text-xs font-bold text-slate-700 mb-2">① 選擇任教科目（國中 18 領域／科目，各有專屬 4 大評量面向）</p>
+          <div id="subSubjectGrid" class="flex flex-wrap gap-2"></div>
+          <div id="subDimensionsPreview" class="mt-2.5 text-xs text-slate-600 bg-amber-50/70 border border-amber-200/80 rounded-lg px-3 py-2 flex flex-wrap items-center gap-2"></div>
+        </div>
+
+        <!-- Step 2: Create New Class -->
+        <div class="border-t border-slate-100 pt-3 grid grid-cols-1 md:grid-cols-12 gap-3 items-start">
+          <div class="md:col-span-3">
+            <label for="subNewClassName" class="block text-xs font-bold text-slate-700 mb-1">② 新增班級名稱</label>
+            <input id="subNewClassName" type="text" placeholder="例：803"
+              class="w-full px-3 py-1.5 text-sm rounded-lg border border-slate-300 focus:ring-2 focus:ring-amber-500 outline-none" />
+          </div>
+          <div class="md:col-span-7">
+            <label for="subNewRoster" class="block text-xs font-bold text-slate-700 mb-1">學生名單（一行一位，可含座號）</label>
+            <textarea id="subNewRoster" rows="2" placeholder="01 王致遠&#10;02 張語桐&#10;03 李柏翰"
+              class="w-full px-3 py-1.5 text-xs rounded-lg border border-slate-300 focus:ring-2 focus:ring-amber-500 outline-none resize-y"></textarea>
+          </div>
+          <div class="md:col-span-2 flex flex-col gap-1.5 md:pt-5">
+            <button id="btnSubCreateClass" type="button" class="w-full py-2 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold transition">
+              ＋ 建立班級
+            </button>
+            <button id="btnSubLoadSample" type="button" class="w-full py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-medium transition">
+              載入範例班
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Subject Class Table -->
+      <div id="subWorkspace" class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 id="subActiveTitle" class="text-base font-bold text-slate-900">尚未建立班級</h3>
+            <p class="text-xs text-slate-500">點選星等（1～5 星，預設 4 星）快速評量，再按「全班產生」即可一鍵完成。</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="btnSubAddStudentInline" type="button" class="px-3 py-1.5 rounded-lg border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-medium transition">
+              ＋ 加學生
+            </button>
+            <button id="btnSubGenAll" type="button" class="px-3 py-1.5 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold transition flex items-center gap-1">
+              <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>全班產生
+            </button>
+            <button id="btnSubDupCheck" type="button" class="px-3 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-medium transition flex items-center gap-1">
+              <i data-lucide="search" class="w-3.5 h-3.5"></i>重複句檢查
+            </button>
+            <button id="btnSubCopyAll" type="button" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium transition flex items-center gap-1">
+              <i data-lucide="copy" class="w-3.5 h-3.5"></i>複製全部
+            </button>
+            <button id="btnSubExportCsv" type="button" class="px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-medium transition flex items-center gap-1">
+              <i data-lucide="download" class="w-3.5 h-3.5"></i>匯出 Excel
+            </button>
+          </div>
+        </div>
+
+        <div id="subTableWrap" class="overflow-x-auto">
+          <table class="w-full text-sm border-collapse min-w-[780px]">
+            <thead id="subTableHead" class="bg-slate-50 text-slate-600 text-xs border-y border-slate-200"></thead>
+            <tbody id="subTableBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+          <div id="subEmptyState" class="py-12 text-center text-slate-400 text-sm">
+            請在上方輸入班級名稱與學生名單並點擊「建立班級」，或直接點選「載入範例班」體驗星等評量。
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="bg-white border-t border-slate-200 mt-6 py-4 px-4 text-center text-xs text-slate-500">
+    國中評語小助手｜句庫為國中情境原創自編，無需帳號或網路連線串接外部 AI，所有學生資料僅保存於本機瀏覽器。
+  </footer>
+
+  <!-- Reusable Modal -->
+  <div id="modalOverlay" class="fixed inset-0 bg-slate-900/50 backdrop-blur-[1px] z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-3xl w-full max-h-[85vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between">
+        <h3 id="modalTitle" class="text-base font-bold text-slate-900">視窗</h3>
+        <button id="modalClose" type="button" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div id="modalBody" class="p-5 overflow-y-auto custom-scroll text-sm text-slate-700 space-y-3"></div>
+      <div id="modalFooter" class="px-5 py-3 border-t border-slate-100 bg-slate-50 flex justify-end gap-2"></div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <script>
+    // =========================================================================
+    // DATA DEFINITIONS (Junior High School - Taiwan 108 Curriculum Context)
+    // =========================================================================
+
+    const STORAGE_KEY = 'jh_comment_helper_v1';
+
+    const HR_CATEGORIES = [
+      {
+        id: 'attitude',
+        title: '態度與自律',
+        icon: 'compass',
+        items: [
+          // Strengths
+          { id: 'at_polite', type: 'strength', label: '待人有禮', desc: '應對進退有分寸，尊重師長與同學。', s: ['應對進退得體，對師長與同儕始終保持尊重與禮貌', '待人謙和有禮，言談舉止展現出成熟的分寸感', '日常相處溫和有禮，是班上讓人感到舒服的存在'] },
+          { id: 'at_honest', type: 'strength', label: '誠實守信', desc: '說到做到，犯錯能坦然面對。', s: ['為人誠懇踏實，答應的事情總能確實做到', '行事正直有擔當，遇到失誤也能坦然面對並修正', '誠實守信的態度，讓師長與同學都很信任你'] },
+          { id: 'at_resp', type: 'strength', label: '負責盡職', desc: '交辦事項能主動完成，不需催促。', s: ['做事極具責任感，交辦任務不需催促就能妥善收尾', '對份內工作投入度高，執行力與穩定度都令人放心', '無論大小事務都認真看待，展現出可靠的自律態度'] },
+          { id: 'at_calm', type: 'strength', label: '情緒穩定', desc: '面對壓力或衝突能理性冷靜。', s: ['面對課業壓力或突發狀況，仍能保持理性與穩定的情緒', '自我調適能力不錯，遇到不順心的事也能冷靜思考對策', '情緒管理成熟，常能在紛亂的氣氛中帶來安定感'] },
+          { id: 'at_empathy', type: 'strength', label: '同理心強', desc: '能體察他人感受並適時關懷。', s: ['心思細膩且富同理心，總能敏銳察覺周遭同學的需要', '懂得站在別人的立場著想，願意傾聽並給予真誠支持', '溫暖且具包容力，懂得照顧身邊低落或需要協助的夥伴'] },
+          { id: 'at_rule', type: 'strength', label: '遵守校規', desc: '能自律遵守班規與校園規範。', s: ['能清楚掌握校園規範並落實自律，不讓師長費心', '作息與行為都合乎規矩，展現出良好的公民素養', '懂得在自由與規範間取得平衡，是班級穩定的力量'] },
+          { id: 'at_helpful', type: 'strength', label: '主動協助', desc: '會主動伸出援手、不計較付出。', s: ['熱心助人且行動力強，看見他人需要時常主動搭把手', '樂於為班級多做一點事，不計較得失的態度相當難得', '總在關鍵時刻默默提供協助，是同學與導師的好幫手'] },
+          { id: 'at_reflect', type: 'strength', label: '反思能力佳', desc: '會透過聯絡簿或對話檢視自己。', s: ['具備良好的自我覺察，能從日常事件中整理心得與方向', '願意靜下心反思自己的表現，並一步步調整行動', '懂得複盤自己的選擇與狀態，成長軌跡清晰可見'] },
+          // Growth
+          { id: 'at_peer_inf', type: 'growth', label: '易受同儕影響', desc: '容易跟著旁邊同學一起分心或起鬨。', s: ['期許在群體中保有自己的判斷力，減少被身旁氣氛牽動', '若能更堅定自己的原則，不被一時起鬨拉走，表現會更穩', '學習為自己的決定把關，別讓同儕的節奏蓋過原本的步調'] },
+          { id: 'at_moody', type: 'growth', label: '情緒起伏大', desc: '遇到摩擦或挫折時情緒反應較直接。', s: ['建議在情緒上來時先深呼吸緩一緩，再選擇合適的表達方式', '練習接納偶爾的不順利，給自己多一點冷靜與轉彎的空間', '當心情起伏較大時，不妨主動找信任的師長或朋友聊聊'] },
+          { id: 'at_remind', type: 'growth', label: '偶需師長提醒', desc: '常需老師多盯一次才會開始行動。', s: ['若能把「被提醒才做」轉為「自己記得先做」，會省力許多', '期待你試著提前盤點待辦事項，逐步培養自主管理的能力', '目前多數時候都能完成任務，再多一點主動性就更完整了'] },
+          { id: 'at_blunt', type: 'growth', label: '語氣較衝直', desc: '說話直來直往，有時容易讓人誤會。', s: ['直爽是優點，但若能在開口前多斟酌語氣，溝通效果會更好', '期許練習用較柔和的方式表達真實想法，避免無心擦槍走火', '提醒自己先聽完再回應，讓真誠的出發點不被急促語氣掩蓋'] },
+          { id: 'at_excuse', type: 'growth', label: '較易找藉口', desc: '未完成或出錯時常先歸因於外在因素。', s: ['遇到失誤時試著先看自己能調整的部分，問題往往解決得更快', '少一點防衛與解釋，多一份面對與修正的勇氣，會成長得更紮實', '期待在責任歸屬上更坦然，把力氣放在下一次如何做得更好'] },
+          { id: 'at_chat', type: 'growth', label: '上課易分神聊天', desc: '容易與鄰座講話或傳紙條。', s: ['提醒自己把聊天的活力留到下課，課堂上先專注聽講', '練習管理課堂上的小動作與對話衝動，效率會立刻提升', '減少課間分神與閒聊的頻率，就能把更多時間留給真正的休息'] }
+        ]
+      },
+      {
+        id: 'academic',
+        title: '學業與學習策略',
+        icon: 'book-open',
+        items: [
+          { id: 'ac_focus', type: 'strength', label: '上課專注', desc: '眼神與思考能緊跟課堂節奏。', s: ['課堂專注度高，能緊跟老師的講解節奏並掌握重點', '上課神情投入，善於在課堂中直接消化吸收新觀念', '無論哪一科的課堂都能穩住注意力，學習效率相當好'] },
+          { id: 'ac_note', type: 'strength', label: '筆記有條理', desc: '會整理重點、架構清晰。', s: ['筆記整理工整且具系統性，複習時能清楚抓出脈絡', '善於用自己的方式歸納重點，展現出成熟的讀書策略', '課本與筆記的紀錄紮實完整，看得出對學習的用心'] },
+          { id: 'ac_ask', type: 'strength', label: '主動提問', desc: '遇到疑問會即時發問或下課請教。', s: ['思考積極，遇到不理解的概念願意主動發問釐清', '具備刨根究底的求知精神，懂得善用提問推動自己的理解', '不把疑問留到明天，主動尋求解答的習慣非常加分'] },
+          { id: 'ac_time', type: 'strength', label: '時間管理佳', desc: '能妥善分配段考複習與日常作業。', s: ['能有條不紊地規劃讀書與作息，在壓力下依然掌握節奏', '懂得提前準備而非臨時抱佛腳，時間運用頗有章法', '在社團、班務與課業之間切換流暢，自律程度令人肯定'] },
+          { id: 'ac_logic', type: 'strength', label: '理解力強', desc: '掌握核心概念快，舉一反三。', s: ['理解與歸納能力出色，常能迅速抓到問題的核心關鍵', '思維清晰靈活，能將所學概念融會貫通並舉一反三', '面對需要推理與應用的題目，往往能展現獨到的解題視角'] },
+          { id: 'ac_improve', type: 'strength', label: '進步幅度大', desc: '這學期有明顯的成長與突破。', s: ['這學期展現出顯著的進步，每一步努力都在成果上看得見', '願意調整學習方法並持續堅持，突破自我的表現值得掌聲', '相較於期初，學習態度與表現都有大幅躍升，令人欣慰'] },
+          { id: 'ac_discuss', type: 'strength', label: '樂於討論', desc: '小組討論時積極貢獻想法。', s: ['在小組討論中樂於分享觀點，也能吸收夥伴的思路激盪想法', '參與課堂互動積極，能清楚表達自己的推論與看法', '善於透過同儕討論加深理解，讓學習變得更有深度'] },
+          { id: 'ac_correct', type: 'strength', label: '能訂正檢討', desc: '考卷與作業會確實訂正找出盲點。', s: ['考後願意確實訂正並檢討錯誤原因，學習態度相當紮實', '不怕犯錯，懂得把每一次測驗當作檢查盲點的機會', '對作業與試卷的訂正態度認真，能真正把弱項補起來'] },
+          // Growth
+          { id: 'ac_cram', type: 'growth', label: '考前抱佛腳', desc: '平日累積不足，習慣考前才衝刺。', s: ['建議把複習進度拆解到平日，避免段考前才匆忙趕工', '若能養成每天整理一點重點的習慣，考前會輕鬆且篤定許多', '別低估平日微小累積的力量，提早啟動複習更能發揮實力'] },
+          { id: 'ac_drift', type: 'growth', label: '易分心恍神', desc: '課堂中偶爾放空或神遊。', s: ['課堂上試著用筆圈畫關鍵字，幫助自己把飄走的心思拉回來', '偶爾出現恍神的情況，若能調整精神與坐姿，吸收會更完整', '建議找到讓自己保持投入的小方法，掌握每堂課最關鍵的十分鐘'] },
+          { id: 'ac_late_hw', type: 'growth', label: '作業常缺交遲交', desc: '需要建立穩定的作業繳交節奏。', s: ['提醒自己確實紀錄聯絡簿，並把作業繳交視為每日的基本責任', '若遇到不會寫的部分，可以先圈出來再交或主動發問，避免缺交', '期許建立穩定的作業完成節奏，別讓拖延影響了原本的實力'] },
+          { id: 'ac_careless', type: 'growth', label: '粗心失分', desc: '觀念懂了但常因漏看條件扣分。', s: ['其實核心觀念大多掌握了，作答後多留兩分鐘檢查會更穩當', '讀題時不妨養成圈出關鍵條件的習慣，減少不必要的粗心失分', '距離理想成績往往只差「細心」這最後一哩路，加油！'] },
+          { id: 'ac_base', type: 'growth', label: '基礎待補強', desc: '部分先備觀念需要逐步補齊。', s: ['面對基礎較吃力的單元不必急躁，一步一步把核心觀念補穩最重要', '建議從基本題型開始建立手感，遇到卡關時勇敢向師長求助', '穩紮穩打打好基礎，後面的學習路途才會越走越順暢'] },
+          { id: 'ac_shy_ask', type: 'growth', label: '較少主動發問', desc: '有疑問習慣悶在心裡不開口。', s: ['別怕問題太簡單，願意把疑問說出來往往是進步最快的起點', '下課時不妨帶著課本或考卷來找老師聊聊，一起把盲點解開', '期待你多給自己一點開口提問的勇氣，你比想像中更有潛力'] },
+          { id: 'ac_nocorr', type: 'growth', label: '訂正不夠落實', desc: '常只抄答案而未真正理解錯誤。', s: ['訂正不只是把答案寫對，更要試著用自己的話講通錯在哪裡', '建議在錯題旁補上一句小筆記，才能避免下次在同一處跌倒', '把訂正做得再紮實一點，分數自然會有明顯的回饋'] },
+          { id: 'ac_giveup', type: 'growth', label: '遇難題易卡關', desc: '碰到陌生或複雜題型容易退縮。', s: ['遇到一時解不出來的難題，試著先拆成小步驟，別急著放棄', '允許自己卡關幾分鐘再換個角度切入，解題的韌性是練出來的', '保持多一點耐心與嘗試，很多難題其實只差再往前推一小步'] }
+        ]
+      },
+      {
+        id: 'social',
+        title: '人際與團隊協作',
+        icon: 'users',
+        items: [
+          { id: 'so_popular', type: 'strength', label: '人緣極佳', desc: '互動自然友善，在班上很有親和力。', s: ['性格開朗好相處，在班上擁有很好的人緣與互動氣氛', '與同學相處真誠自然，總能讓身邊的人感到輕鬆自在', '親和力十足，能和不同個性的同學建立穩定的友誼'] },
+          { id: 'so_comm', type: 'strength', label: '善於溝通協調', desc: '分組合作時能協調意見、化解分歧。', s: ['具備不錯的溝通協調能力，能在團隊意見不同時找到共識', '善於傾聽多方看法並清楚表達，讓分組合作事半功倍', '在合作任務中常扮演關鍵橋樑，有效凝聚夥伴的向心力'] },
+          { id: 'so_lead', type: 'strength', label: '具領導統御力', desc: '能帶動團體節奏與凝聚力。', s: ['展現出沉穩的領導氣質，能適時號召並帶動同學一起往前衝', '遇到團體競賽或活動時勇於扛起責任，是很有影響力的核心', '懂得觀察夥伴特質並合理分工，展現難得的領袖潛力'] },
+          { id: 'so_kind', type: 'strength', label: '包容體貼', desc: '願意接納不同個性，不輕易排擠他人。', s: ['胸襟開闊且懂得包容差異，不輕易用標籤去看待身邊的人', '待人厚道體貼，願意給需要時間磨合的同學多一點耐心', '在人際相處中保有善意與彈性，讓班級氛圍更加溫暖'] },
+          { id: 'so_humor', type: 'strength', label: '幽默風趣', desc: '適時化解尷尬，帶動班級好氣氛。', s: ['幽默感十足，常能在緊繃的氣氛中一句話逗大家會心一笑', '個性爽朗風趣，是班級裡的開心果與氣氛調節器', '懂得用輕鬆卻不失分寸的幽默，拉近人與人之間的距離'] },
+          { id: 'so_team', type: 'strength', label: '跨組合作順暢', desc: '無論跟誰一組都能穩定配合。', s: ['團隊適應力很好，不論和哪幾位同學分組都能迅速進入狀況', '不挑夥伴、能確實完成自己的份內任務，是非常棒的隊友', '配合度高且樂於支援隊友，讓整個團隊的運作順暢許多'] },
+          // Growth
+          { id: 'so_shy', type: 'growth', label: '較為慢熟內向', desc: '需要較多時間才會打開心房。', s: ['慢熟是一種步調，期待你慢慢跨出舒適圈，試著多和同學交流', '其實你有不少值得被看見的優點，試著多給自己表現的機會吧', '若能在小組討論時多主動開口一句，夥伴會更認識你的想法'] },
+          { id: 'so_friction', type: 'growth', label: '偶與同儕起摩擦', desc: '互動中偶爾出現言語或情緒衝突。', s: ['期許在人際摩擦出現時先停下來釐清彼此期待，避免誤會擴大', '試著把焦點從「誰對誰錯」轉向「怎麼解決」，關係會更輕鬆', '學習在意見不合時留給彼此下台階，這是很重要的成長課題'] },
+          { id: 'so_boundary', type: 'growth', label: '界線感待拿捏', desc: '玩笑或肢體互動有時太過頭。', s: ['玩鬧時記得多觀察對方的表情與感受，尊重彼此的身體與心理界線', '真正的幽默是不會讓人感到不舒服的，期許拿捏更精準的分寸', '多留意「對方覺得好不好笑」，就能讓互動更自在也更長久'] },
+          { id: 'so_stubborn', type: 'growth', label: '主觀意識較強', desc: '習慣照自己的想法走，較難妥協。', s: ['有主見很棒，但若能多留一點空間聽進夥伴建議，結果往往更好', '團隊合作需要一點彈性，練習在堅持與妥協之間找到平衡點', '試著先理解「為什麼別人會這樣想」，視野會變得更寬廣'] },
+          { id: 'so_conf', type: 'growth', label: '自信心待建立', desc: '容易低估自己，怕表現不好。', s: ['其實你比自己想像的更有能力，試著少一點自我懷疑', '不必事事追求完美才敢出手，勇敢嘗試本身就已經很有價值', '看見並肯定自己的微小進步，自信心會在一點一滴中長出來'] }
+        ]
+      },
+      {
+        id: 'life',
+        title: '生活常規與數位自律',
+        icon: 'home',
+        items: [
+          { id: 'li_tidy', type: 'strength', label: '環境整潔維持佳', desc: '座位乾淨、打掃認真負責。', s: ['個人座位與抽屜總是維持整潔有序，生活習慣良好', '打掃工作認真確實，不敷衍了事，展現良好的公德心', '懂得維持舒適的學習環境，細節處看得出自律的態度'] },
+          { id: 'li_punctual', type: 'strength', label: '作息規律守時', desc: '準時到校、不遲到早退。', s: ['作息規律且守時觀念極佳，每天都能從容準時地開始新的一天', '無論早自習或集合總能準時到位，是最讓人放心的表現之一', '展現良好的自我時間要求，準時且精神飽滿'] },
+          { id: 'li_vitality', type: 'strength', label: '體能活力充沛', desc: '精神飽滿，喜歡運動與戶外活動。', s: ['充滿朝氣與活力，在動態活動中總能展現滿滿的青春能量', '體能狀態佳且熱愛運動，健康的身心是你的一大優勢', '總是精神抖擻、行動敏捷，也感染了周遭的班級氣氛'] },
+          { id: 'li_uniform', type: 'strength', label: '服儀端正得體', desc: '符合校園服裝儀容規範。', s: ['服裝儀容整潔端正，展現出清爽有精神的國中生樣貌', '在日常細節上自我要求得宜，給人乾淨俐落的第一印象', '外在儀容清爽有序，與踏實的處事態度相得益彰'] },
+          // Growth
+          { id: 'li_sleepy', type: 'growth', label: '晚睡精神不濟', desc: '課堂或早自習偶有趴睡、疲憊狀況。', s: ['提醒自己晚上調整作息、減少熬夜，白天才能保持清楚的腦袋', '充足的睡眠是國中階段最重要的投資，試著把就寢時間再往前移', '身體休息夠了，課堂專注力與好心情自然會跟著回來'] },
+          { id: 'li_late', type: 'growth', label: '遲到頻率偏高', desc: '早自習或集合時間常偏晚。', s: ['建議睡前先整理好書包與鬧鐘，留給早晨更從容的出發時間', '試著把出門時間提早五分鐘，就能避免每天趕時間的緊張感', '期許建立更穩定的早晨節奏，讓守時成為你的日常習慣'] },
+          { id: 'li_forget', type: 'growth', label: '常忘帶課本用品', desc: '需養成睡前核對課表的習慣。', s: ['建議每天睡前花三分鐘對照課表整理書包，就能減少忘帶用品的困擾', '善用小便利貼或清單提醒自己，會讓校園生活順暢許多', '把「出門前快速檢查一次」練成反射動作，就不會常常手忙腳亂'] },
+          { id: 'li_phone', type: 'growth', label: '手機3C需節制', desc: '使用時間偏長，影響作息或專注。', s: ['學習成為手機的主人而不是被滑走時間，為3C訂個合理的界線', '建議讀書與睡前把手機放遠一點，專注力與睡眠品質都會升級', '適度數位排毒能幫大腦重新開機，把時間留給真正重要的事'] },
+          { id: 'li_messy', type: 'growth', label: '抽屜置物待整理', desc: '物品較雜亂，常花時間找東西。', s: ['每週五花五分鐘幫抽屜和書包斷捨離，找東西會快上許多', '整齊的桌面能讓思緒更清楚，期許養成隨手歸位的好習慣', '從自己的座位周邊開始整理，會發現心情也跟著清爽起來'] },
+          { id: 'li_sport', type: 'growth', label: '缺乏規律運動', desc: '體能活動偏少，可多動一動。', s: ['課業之餘不妨多到操場活動筋骨，運動能讓抗壓力與專注力更好', '建議每天留一小段時間伸展或散步，幫身體維持好電力', '找到一項自己不排斥的運動，會是舒壓又充電的好方法'] }
+        ]
+      },
+      {
+        id: 'talent',
+        title: '亮點與多元展能',
+        icon: 'sparkles',
+        items: [
+          { id: 'ta_sport', type: 'talent', label: '體育運動', desc: '展現運動長才與拚勁。', s: ['在體育活動中展現出色的爆發力與運動家精神', '對運動充滿熱情，在賽場上的拚勁令人印象深刻'] },
+          { id: 'ta_art', type: 'talent', label: '視覺藝術', desc: '繪畫、設計、美感出色。', s: ['具備敏銳的美感與創意，藝術創作常令人眼睛一亮', '視覺表現很有個人風格，是班級布置與創作的重要推手'] },
+          { id: 'ta_music', type: 'talent', label: '音樂表藝', desc: '演奏、歌唱、戲劇肢體表現佳。', s: ['在音樂與表演藝術領域展現自信與感染力，舞台魅力十足', '節奏感與表現力豐富，總能為藝文活動注入亮眼火花'] },
+          { id: 'ta_write', type: 'talent', label: '寫作閱讀', desc: '文筆流暢、思考有深度。', s: ['文字表達細膩有見地，閱讀與寫作實力相當紮實', '善於透過文字梳理觀察與想法，文章總有動人之處'] },
+          { id: 'ta_stem', type: 'talent', label: '數理邏輯', desc: '運算推理能力突出。', s: ['在數理邏輯方面展現敏銳的思考與解題天賦', '面對抽象問題能條理分明地推演，數理潛力十分可期'] },
+          { id: 'ta_science', type: 'talent', label: '自然探究', desc: '喜歡實驗觀察與動手驗證。', s: ['對自然現象充滿好奇，實驗操作與觀察紀錄相當用心', '具備科學探究精神，樂於透過動手驗證找到答案'] },
+          { id: 'ta_it', type: 'talent', label: '程式資訊', desc: '資訊素養與數位工具運用強。', s: ['對資訊科技上手很快，是班上可靠的數位小尖兵', '邏輯清楚且擅長運用數位工具解決問題'] },
+          { id: 'ta_eng', type: 'talent', label: '英外語表達', desc: '外語學習與口說表現亮眼。', s: ['在英語學習與口語表達上頗具自信，發音與語感俱佳', '願意大膽運用外語交流，展現出良好的國際視野潛力'] },
+          { id: 'ta_award', type: 'talent', label: '競賽獲獎', desc: '代表班級或學校參賽並獲肯定。', s: ['積極代表班級或學校參與競賽並脫穎而出，為大家爭光', '在比賽準備過程中展現毅力與實力，收穫亮眼肯定'] },
+          { id: 'ta_club', type: 'talent', label: '社團表現活躍', desc: '積極投入社團與校園活動。', s: ['在社團活動中投入度高，懂得發掘並經營課堂外的熱情', '善於在社團與課業間找到熱情所在，生活過得相當豐富'] },
+          { id: 'ta_service', type: 'talent', label: '志工服務熱忱', desc: '熱心參與公共服務與公益。', s: ['熱心投入校園與社區服務，展現出難得的公共關懷精神'] }
+        ]
+      },
+      {
+        id: 'role',
+        title: '班級幹部與小老師',
+        icon: 'award',
+        subgroups: [
+          {
+            label: '班級幹部',
+            items: ['班長','副班長','風紀股長','學藝股長','衛生股長','總務股長','康樂股長','輔導股長','體育股長','環保股長','午餐股長','圖書股長','資訊股長','設備股長','服務股長','秩序糾察']
+          },
+          {
+            label: '各科小老師',
+            items: ['國文小老師','英語小老師','數學小老師','理化小老師','生物小老師','歷史小老師','地理小老師','公民小老師','視覺藝術小老師','音樂小老師','表演藝術小老師','體育小老師','資訊科技小老師','生活科技小老師']
+          }
+        ]
+      }
+    ];
+
+    const GRADE_CLOSINGS = {
+      g7: {
+        student: {
+          warm: ['七年級是適應與探索的起點，繼續保持這份步調，你會看見自己越來越穩健。', '剛上國中的這段日子你很努力，期待下學期持續累積，走出屬於自己的節奏。', '穩紮穩打過好每一天，未來的國中生活一定會越走越精彩！'],
+          formal: ['期許升上新學期後持續精進自我，適應國中學習節奏，再創佳績。', '望能延續良好表現，於新學期展現更成熟的學習與自律風貌。'],
+          witty: ['七年級新手村順利通關，下學期繼續升級打怪，老師在旁邊幫你應援！', '恭喜完成國中第一哩路，接下來穩穩推進，好戲還在後頭喔。'],
+          concise: ['期許持續精進，穩步適應國中生活。']
+        },
+        parent: {
+          warm: ['七年級是適應與探索的重要階段，感謝家長一路陪伴支持，親師攜手會讓孩子走得更穩。', '孩子正慢慢找到國中的節奏，期待下學期繼續與家長保持溝通，見證更多成長。'],
+          formal: ['敬請家長持續給予關心與引導，親師合作協助學生順利適應國中學習階段。', '感謝家長平日配合，期許學生於下學期展現更穩健之表現。'],
+          witty: ['七年級新手村闖關成功！感謝家長神助攻，下學期我們繼續一起陪伴孩子升級。'],
+          concise: ['感謝家長支持，期許學生下學期持續進步。']
+        }
+      },
+      g8: {
+        student: {
+          warm: ['八年級是深化實力的關鍵一年，把眼前的每件小事做好，就是為自己累積最強的底氣。', '你的成長其實比自己想的更明顯，下學期繼續穩住腳步、大膽向前吧！'],
+          formal: ['八年級為承先啟後之重要階段，期許持續厚植實力，自我要求更上層樓。', '望能善用既有基礎，穩健邁向九年級階段。'],
+          witty: ['八年級這關能量條已穩定累積，別忘了偶爾幫自己按個存檔，繼續帥氣往前衝！', '承先啟後的關鍵回合，穩住基本盤、適時發力，下學期一定更亮眼。'],
+          concise: ['八年級關鍵階段，期許厚植基礎、持續突破。']
+        },
+        parent: {
+          warm: ['八年級是學業與心智轉折的關鍵期，感謝家長給予穩定的支持，讓我們一起陪伴孩子厚植實力。', '孩子在群體中逐漸長出自己的想法，期待親師繼續同行，給予適度的信任與引導。'],
+          formal: ['八年級為承先啟後之關鍵學年，敬請家長持續關注其學習與生活作息，共同協助孩子穩步向前。'],
+          witty: ['八年級是蛻變與衝刺前的蓄力期，感謝家長一起當孩子最強後盾！'],
+          concise: ['感謝家長協助督導，期許學生於八年級穩固實力。']
+        }
+      },
+      g9: {
+        student: {
+          warm: ['會考只是人生眾多關卡中的一站，相信自己一路累積的努力，穩穩應戰、不留遺憾。', '衝刺路上難免焦慮，記得按自己的節奏前進，老師一直都在這裡挺你！', '祝福你在即將到來的升學挑戰中沉著發揮，勇敢走向心目中的下一段旅程。'],
+          formal: ['九年級面臨重要升學階段，期許保持平常心與穩定作息，全力以赴，金榜題名。', '望能善用時間、沉著應試，於下一階段開創理想前程。'],
+          witty: ['九年級最終副本倒數計時，穩住心態、把實力正常輸出，你一定扛得住！', '會考大魔王沒想像中可怕，保持睡眠、照節奏刷題，老師等你凱旋歸來！'],
+          concise: ['期許沉著衝刺會考，順利邁向理想下一站。']
+        },
+        parent: {
+          warm: ['九年級衝刺階段孩子心理壓力較大，感謝家長溫柔而穩定的陪伴，親師同心一定能陪孩子平穩過關。', '最後這段路最需要的是鼓勵與信任，感謝家長的支持，預祝孩子在升學路上一切順心！'],
+          formal: ['九年級為升學衝刺要期，敬請家長協助維持孩子規律作息與穩定情緒，親師攜手助其順利應試。'],
+          witty: ['會考衝刺最後一哩路，感謝家長提供滿滿情緒價值與營養補給，我們一起陪孩子打贏這一仗！'],
+          concise: ['感謝家長陪伴衝刺，祝孩子會考順利、邁向理想學校。']
+        }
+      }
+    };
+
+    const SUBJECTS = [
+      { id: 'chi', name: '國文', icon: 'book-open', dims: ['課堂專注', '閱讀理解', '寫作表達', '作業態度'] },
+      { id: 'eng', name: '英語', icon: 'languages', dims: ['課堂參與', '聽讀理解', '口語表達', '字彙作業'] },
+      { id: 'math', name: '數學', icon: 'divide', dims: ['觀念理解', '計算細心', '思考推理', '作業訂正'] },
+      { id: 'bio', name: '生物', icon: 'leaf', dims: ['學習態度', '概念理解', '實驗觀察', '筆記作業'] },
+      { id: 'phy', name: '理化', icon: 'flask-conical', dims: ['觀念理解', '計算應用', '實驗操作', '課堂專注'] },
+      { id: 'earth', name: '地科', icon: 'globe', dims: ['學習態度', '圖表判讀', '概念統整', '課堂參與'] },
+      { id: 'his', name: '歷史', icon: 'scroll-text', dims: ['脈絡理解', '史料思辨', '課堂參與', '筆記整理'] },
+      { id: 'geo', name: '地理', icon: 'map', dims: ['讀圖能力', '觀念應用', '課堂專注', '作業態度'] },
+      { id: 'civ', name: '公民', icon: 'scale', dims: ['時事連結', '議題思辨', '合作討論', '學習態度'] },
+      { id: 'it', name: '資訊科技', icon: 'cpu', dims: ['邏輯思維', '實作能力', '課堂專注', '數位倫理'] },
+      { id: 'tech', name: '生活科技', icon: 'wrench', dims: ['設計思考', '動手實作', '安全規範', '團隊合作'] },
+      { id: 'pa', name: '表演藝術', icon: 'drama', dims: ['肢體聲音', '創意表達', '團隊協作', '上台自信'] },
+      { id: 'va', name: '視覺藝術', icon: 'palette', dims: ['構想創意', '媒材運用', '作品完整', '課堂態度'] },
+      { id: 'mus', name: '音樂', icon: 'music', dims: ['節奏音準', '聆賞參與', '樂器實作', '合作默契'] },
+      { id: 'pe', name: '體育', icon: 'trophy', dims: ['體能表現', '動作技能', '團隊合作', '運動精神'] },
+      { id: 'hea', name: '健康教育', icon: 'heart-pulse', dims: ['概念理解', '生活實踐', '課堂參與', '作業態度'] },
+      { id: 'gui', name: '輔導活動', icon: 'smile', dims: ['自我探索', '人際互動', '反思分享', '參與態度'] },
+      { id: 'hom', name: '童軍／家政', icon: 'tent', dims: ['生活技能', '動手實作', '安全衛生', '團體分工'] }
+    ];
+
+    const STAR_PHRASES = {
+      5: ['表現非常亮眼，堪稱班上標竿', '掌握度極佳，總能展現超越期待的投入', '穩定出色，看得出背後紮實的用心'],
+      4: ['表現良好且穩定，能確實掌握課堂要求', '態度積極踏實，維持不錯的學習成效', '整體表現穩健，值得肯定'],
+      3: ['表現尚可，具備基本能力但仍有發揮空間', '大致能跟上進度，若再多一點主動投入會更好', '表現平穩，期許能給自己再高一點的目標'],
+      2: ['目前仍在摸索適應中，需要多加練習與複習', '偶爾容易分心或卡關，建議適時主動請教', '基礎仍需多一點耐心補強，別急著放棄'],
+      1: ['投入程度明顯不足，急需調整課堂態度與節奏', '尚待建立基本的學習常規，建議與師長討論對策', '需要較多陪伴與督促，先從課堂專注小目標開始']
+    };
+
+    // Build quick lookup for HR items
+    const HR_ITEM_MAP = {};
+    HR_CATEGORIES.forEach(cat => {
+      if (cat.items) {
+        cat.items.forEach(item => { HR_ITEM_MAP[item.id] = item; });
+      }
+    });
+
+    // =========================================================================
+    // STATE MANAGEMENT
+    // =========================================================================
+
+    function defaultState() {
+      return {
+        mode: 'homeroom',
+        bannerDismissed: false,
+        hrSettings: {
+          className: '705',
+          tone: 'warm',
+          target: 'student',
+          grade: 'g7',
+          length: 'medium',
+          nameStyle: 'given',
+          maxChars: ''
+        },
+        hrStudents: [], // { id, seat, name, tags: [], roles: [], otherRoles: '', teacherNote: '', comment: '' }
+        hrActiveId: null,
+        subSettings: {
+          subjectId: 'chi',
+          classKey: '', // `${subjectId}::${className}`
+          tone: 'warm',
+          target: 'parent',
+          nameStyle: 'none',
+          maxChars: ''
+        },
+        subClasses: {} // { [classKey]: { subjectId, className, students: [ { id, seat, name, scores: [4,4,4,4], comment: '' } ] } }
+      };
+    }
+
+    let state = loadState();
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          return Object.assign(defaultState(), parsed);
+        }
+      } catch (e) {
+        console.warn('localStorage read failed', e);
+      }
+      return defaultState();
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.warn('localStorage write failed', e);
+      }
+    }
+
+    // =========================================================================
+    // UTILITIES
+    // =========================================================================
+
+    function uid() {
+      return 's_' + Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
+    }
+
+    function pick(arr) {
+      return arr[Math.floor(Math.random() * arr.length)];
+    }
+
+    function shuffle(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function parseRosterLines(text) {
+      const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      const out = [];
+      for (const line of lines) {
+        // Support Excel tab-separated or space-separated "01 林冠宇"
+        const cleaned = line.replace(/\t+/g, ' ').trim();
+        const m = cleaned.match(/^(\d{1,3})[\.\-\s、]+(.+)$/);
+        if (m) {
+          out.push({ seat: m[1].padStart(2, '0'), name: m[2].trim() });
+        } else {
+          out.push({ seat: '', name: cleaned });
+        }
+      }
+      return out;
+    }
+
+    function formatDisplayName(fullName, style) {
+      if (!fullName || style === 'none') return '';
+      if (style === 'full') return fullName;
+      // Chinese given name heuristic
+      if (fullName.length === 2) return fullName.slice(1);
+      if (fullName.length === 3) return fullName.slice(1);
+      if (fullName.length >= 4) return fullName.slice(2);
+      return fullName;
+    }
+
+    function showToast(msg, type = 'success') {
+      const container = document.getElementById('toastContainer');
+      const el = document.createElement('div');
+      const colors = {
+        success: 'bg-slate-900 text-white',
+        warn: 'bg-amber-600 text-white',
+        error: 'bg-rose-600 text-white'
+      };
+      el.className = `toast-anim px-4 py-2.5 rounded-xl shadow-lg text-xs sm:text-sm font-medium ${colors[type] || colors.success}`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.2s';
+        setTimeout(() => el.remove(), 220);
+      }, 2400);
+    }
+
+    function copyTextToClipboard(text) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => {
+          showToast('已複製到剪貼簿');
+        }).catch(() => fallbackCopy(text));
+      } else {
+        fallbackCopy(text);
+      }
+    }
+
+    function fallbackCopy(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('已複製到剪貼簿');
+      } catch (e) {
+        showToast('複製失敗，請手動選取複製', 'error');
+      }
+      ta.remove();
+    }
+
+    function downloadCsv(filename, rows) {
+      const bom = '\uFEFF';
+      const content = rows.map(r => r.map(cell => `"${String(cell ?? '').replace(/"/g, '""')}"`).join(',')).join('\r\n');
+      const blob = new Blob([bom + content], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast(`已匯出 ${filename}`);
+    }
+
+    function openModal(title, bodyHtmlOrEl, buttons = []) {
+      document.getElementById('modalTitle').textContent = title;
+      const body = document.getElementById('modalBody');
+      body.innerHTML = '';
+      if (typeof bodyHtmlOrEl === 'string') {
+        body.innerHTML = bodyHtmlOrEl;
+      } else {
+        body.appendChild(bodyHtmlOrEl);
+      }
+      const footer = document.getElementById('modalFooter');
+      footer.innerHTML = '';
+      if (buttons.length === 0) {
+        const closeBtn = document.createElement('button');
+        closeBtn.type = 'button';
+        closeBtn.className = 'px-4 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold';
+        closeBtn.textContent = '關閉';
+        closeBtn.onclick = closeModal;
+        footer.appendChild(closeBtn);
+      } else {
+        buttons.forEach(b => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = b.className || 'px-4 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold';
+          btn.textContent = b.text;
+          btn.onclick = () => {
+            if (b.onClick) b.onClick();
+            if (b.close !== false) closeModal();
+          };
+          footer.appendChild(btn);
+        });
+      }
+      const overlay = document.getElementById('modalOverlay');
+      overlay.classList.remove('hidden');
+      overlay.classList.add('flex');
+      lucide.createIcons();
+    }
+
+    function closeModal() {
+      const overlay = document.getElementById('modalOverlay');
+      overlay.classList.add('hidden');
+      overlay.classList.remove('flex');
+    }
+
+    // Duplicate sentence checker across a list of comments
+    function findDuplicateSentences(records) {
+      const map = new Map();
+      records.forEach(rec => {
+        if (!rec.comment || !rec.comment.trim()) return;
+        const parts = rec.comment.split(/[。！？；\n]+/).map(s => s.trim()).filter(s => s.length >= 6);
+        parts.forEach(p => {
+          if (!map.has(p)) map.set(p, []);
+          const label = rec.seat ? `${rec.seat} ${rec.name}` : rec.name;
+          if (!map.get(p).includes(label)) map.get(p).push(label);
+        });
+      });
+      const dups = [];
+      map.forEach((who, sent) => {
+        if (who.length >= 2) dups.push({ sent, who });
+      });
+      return dups.sort((a, b) => b.who.length - a.who.length);
+    }
+
+    // =========================================================================
+    // COMMENT GENERATORS
+    // =========================================================================
+
+    function adaptPronoun(text, target) {
+      if (target === 'parent') {
+        return text.replace(/你/g, '孩子').replace(/自己/g, '自己');
+      }
+      return text;
+    }
+
+    function applyMaxChars(text, maxStr) {
+      const max = parseInt(maxStr, 10);
+      if (!max || isNaN(max) || text.length <= max) return text;
+      // Soft trim at punctuation if possible
+      const slice = text.slice(0, max);
+      const lastPunc = Math.max(slice.lastIndexOf('。'), slice.lastIndexOf('，'), slice.lastIndexOf('！'));
+      if (lastPunc > max * 0.6) {
+        return slice.slice(0, lastPunc).replace(/[，、]$/, '') + '。';
+      }
+      return slice.slice(0, Math.max(1, max - 1)) + '。';
+    }
+
+    function generateHomeroomComment(student) {
+      const s = state.hrSettings;
+      const dName = formatDisplayName(student.name, s.nameStyle);
+      const callPrefix = dName ? (s.target === 'student' ? `${dName}：` : `${dName}`) : '';
+
+      const strengths = student.tags.filter(id => HR_ITEM_MAP[id]?.type === 'strength').map(id => pick(HR_ITEM_MAP[id].s));
+      const growths = student.tags.filter(id => HR_ITEM_MAP[id]?.type === 'growth').map(id => pick(HR_ITEM_MAP[id].s));
+      const talents = student.tags.filter(id => HR_ITEM_MAP[id]?.type === 'talent').map(id => pick(HR_ITEM_MAP[id].s));
+
+      const allRoles = [...(student.roles || [])];
+      if (student.otherRoles && student.otherRoles.trim()) {
+        student.otherRoles.split(/[、,，]+/).map(x => x.trim()).filter(Boolean).forEach(r => allRoles.push(r));
+      }
+
+      const maxPerGroup = s.length === 'short' ? 1 : (s.length === 'medium' ? 2 : 99);
+      const pickedStrengths = shuffle(strengths).slice(0, maxPerGroup);
+      const pickedGrowths = shuffle(growths).slice(0, s.length === 'short' ? 1 : (s.length === 'medium' ? 2 : 99));
+      const pickedTalents = shuffle(talents).slice(0, s.length === 'short' ? 1 : 2);
+
+      const parts = [];
+
+      // Custom Teacher Note first (exact pattern from original site)
+      if (student.teacherNote && student.teacherNote.trim()) {
+        const note = student.teacherNote.trim().replace(/[。！]$/, '');
+        if (s.tone === 'concise') {
+          parts.push(`具體事蹟：${note}`);
+        } else if (s.target === 'student') {
+          parts.push(`記得${note}，老師都有看在眼裡，真的很欣賞你的付出`);
+        } else {
+          parts.push(`這學期${note}，展現出令人印象深刻的表現`);
+        }
+      }
+
+      // Roles
+      if (allRoles.length > 0) {
+        const roleStr = allRoles.join('、');
+        if (s.tone === 'concise') {
+          parts.push(`擔任職務：${roleStr}`);
+        } else if (s.tone === 'formal') {
+          parts.push(`本學期擔任${roleStr}，克盡職責、協助班務推動`);
+        } else if (s.tone === 'witty') {
+          parts.push(`這學期扛下${roleStr}的重責大任，表現有目共睹`);
+        } else {
+          parts.push(`擔任${roleStr}期間盡心盡力，為班級幫了不少忙`);
+        }
+      }
+
+      // Strengths & Talents
+      if (s.tone === 'concise') {
+        if (pickedStrengths.length) parts.push(`優點：${pickedStrengths.join('；')}`);
+        if (pickedTalents.length) parts.push(`亮點：${pickedTalents.join('；')}`);
+        if (pickedGrowths.length) parts.push(`期許：${pickedGrowths.join('；')}`);
+      } else {
+        pickedStrengths.forEach(p => parts.push(adaptPronoun(p, s.target)));
+        pickedTalents.forEach(p => parts.push(adaptPronoun(p, s.target)));
+        if (pickedGrowths.length > 0) {
+          const bridge = s.tone === 'formal' ? '唯' : (s.tone === 'witty' ? '小叮嚀是' : '另外');
+          const gList = pickedGrowths.map((p, i) => (i === 0 && !p.startsWith('期許') && !p.startsWith('建議') ? `${bridge}，${adaptPronoun(p, s.target)}` : adaptPronoun(p, s.target)));
+          parts.push(...gList);
+        }
+      }
+
+      // Fallback if nothing selected
+      if (parts.length === 0) {
+        parts.push(s.target === 'student'
+          ? '這學期在班上展現穩定的步調，期待你持續發掘自己的亮點與興趣'
+          : '這學期在班上表現平穩，期待持續在學習與同儕互動中累積自信');
+      }
+
+      // Closing by grade + tone + target
+      if (s.length !== 'short' || parts.length <= 2) {
+        const closingBank = GRADE_CLOSINGS[s.grade]?.[s.target]?.[s.tone] || GRADE_CLOSINGS.g7.student.warm;
+        parts.push(pick(closingBank).replace(/[。！]$/, ''));
+      }
+
+      let finalText = '';
+      if (s.tone === 'concise') {
+        finalText = (dName ? `${dName}\n` : '') + parts.map(p => `・${p}`).join('\n');
+      } else {
+        const joined = parts.join('。') + '。';
+        finalText = callPrefix ? (s.target === 'student' ? `${callPrefix}${joined}` : `${callPrefix}${joined}`) : joined;
+      }
+
+      return applyMaxChars(finalText.replace(/。。+/g, '。').replace(/，。/g, '。'), s.maxChars);
+    }
+
+    function generateSubjectComment(student, subject) {
+      const s = state.subSettings;
+      const dName = formatDisplayName(student.name, s.nameStyle);
+      const dims = subject.dims;
+      const scores = student.scores || [4, 4, 4, 4];
+
+      // Group highest and lowest dimensions
+      const indexed = dims.map((d, i) => ({ dim: d, score: scores[i] || 4 }));
+      const high = indexed.filter(x => x.score >= 4);
+      const mid = indexed.filter(x => x.score === 3);
+      const low = indexed.filter(x => x.score <= 2);
+
+      const parts = [];
+      if (s.tone === 'concise') {
+        parts.push(`${subject.name}：` + indexed.map(x => `${x.dim}${x.score}星`).join('、'));
+        if (high.length) parts.push(`優勢：${high.map(x => x.dim).join('、')}`);
+        if (low.length || mid.length) parts.push(`可加強：${[...low, ...mid].map(x => x.dim).join('、')}`);
+      } else {
+        if (high.length > 0) {
+          const avgHigh = Math.round(high.reduce((a, b) => a + b.score, 0) / high.length);
+          const phrase = pick(STAR_PHRASES[avgHigh] || STAR_PHRASES[4]);
+          parts.push(`在${subject.name}的「${high.map(x => x.dim).join('、')}」${phrase}`);
+        }
+        if (mid.length > 0) {
+          parts.push(`「${mid.map(x => x.dim).join('、')}」表現平穩，若再多加投入會更亮眼`);
+        }
+        if (low.length > 0) {
+          const avgLow = Math.max(1, Math.round(low.reduce((a, b) => a + b.score, 0) / low.length));
+          const phrase = pick(STAR_PHRASES[avgLow] || STAR_PHRASES[2]);
+          parts.push(`至於「${low.map(x => x.dim).join('、')}」則${phrase}`);
+        }
+        // Closing
+        const avgAll = scores.reduce((a, b) => a + b, 0) / scores.length;
+        if (s.tone === 'witty') {
+          parts.push(avgAll >= 4 ? '保持這份手感，繼續在課堂上發光！' : '找對自己的節奏，下學期肯定能逆轉超車！');
+        } else if (s.tone === 'formal') {
+          parts.push(avgAll >= 4 ? '期許持續保持優良表現，再接再厲。' : '望能加強課後複習與練習，逐步精進。');
+        } else {
+          parts.push(avgAll >= 4 ? (s.target === 'student' ? '繼續保持你的熱情與步調，期待下學期更精彩的你' : '期待孩子延續這份穩健的表現，繼續保持學習熱情') : (s.target === 'student' ? '一步一步來，有疑問隨時歡迎找老師討論' : '期許孩子逐步調整學習節奏，親師攜手陪伴進步'));
+        }
+      }
+
+      let out = s.tone === 'concise'
+        ? (dName ? `${dName}｜` : '') + parts.join('；')
+        : (dName ? `${dName}${s.target === 'student' ? '：' : '，'}` : '') + parts.join('。').replace(/。！/g, '！') + '。';
+      return applyMaxChars(out.replace(/。。+/g, '。').replace(/！。/g, '！'), s.maxChars);
+    }
+
+    // =========================================================================
+    // UI RENDERING — HOMEROOM
+    // =========================================================================
+
+    function getActiveHrStudent() {
+      return state.hrStudents.find(st => st.id === state.hrActiveId) || null;
+    }
+
+    function renderHomeroomCategories() {
+      const container = document.getElementById('hrCategoriesContainer');
+      container.innerHTML = '';
+      const active = getActiveHrStudent();
+
+      HR_CATEGORIES.forEach(cat => {
+        const card = document.createElement('div');
+        card.className = 'bg-white rounded-2xl border border-slate-200 p-4 shadow-sm';
+
+        const header = document.createElement('h3');
+        header.className = 'text-sm font-bold text-slate-800 mb-3 flex items-center gap-1.5';
+        header.innerHTML = `<i data-lucide="${cat.icon}" class="w-4 h-4 text-teal-700"></i>${cat.title}`;
+        card.appendChild(header);
+
+        if (cat.subgroups) {
+          cat.subgroups.forEach(sg => {
+            const label = document.createElement('p');
+            label.className = 'text-[11px] font-semibold text-slate-500 mt-2 mb-1.5 first:mt-0';
+            label.textContent = sg.label;
+            card.appendChild(label);
+
+            const wrap = document.createElement('div');
+            wrap.className = 'flex flex-wrap gap-1.5';
+            sg.items.forEach(roleName => {
+              const btn = document.createElement('button');
+              btn.type = 'button';
+              const isSelected = active && (active.roles || []).includes(roleName);
+              btn.className = `tag-btn tag-role px-2.5 py-1 rounded-lg text-xs font-medium ${isSelected ? 'active' : ''}`;
+              btn.textContent = roleName;
+              btn.addEventListener('mouseenter', () => setPreviewText(`職務「${roleName}」：會帶出「本學期擔任${roleName}，盡心協助班務推動」等敘述。`));
+              btn.addEventListener('click', () => {
+                if (!ensureHrActive()) return;
+                const st = getActiveHrStudent();
+                st.roles = st.roles || [];
+                if (st.roles.includes(roleName)) {
+                  st.roles = st.roles.filter(r => r !== roleName);
+                } else {
+                  st.roles.push(roleName);
+                }
+                saveState();
+                renderHomeroomCategories();
+                updateHrSelectedCount();
+              });
+              wrap.appendChild(btn);
+            });
+            card.appendChild(wrap);
+          });
+        } else {
+          const wrap = document.createElement('div');
+          wrap.className = 'flex flex-wrap gap-1.5';
+          cat.items.forEach(item => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            const cls = item.type === 'strength' ? 'tag-strength' : (item.type === 'growth' ? 'tag-growth' : 'tag-talent');
+            const isSelected = active && (active.tags || []).includes(item.id);
+            btn.className = `tag-btn ${cls} px-2.5 py-1 rounded-lg text-xs font-medium ${isSelected ? 'active' : ''}`;
+            btn.textContent = item.label;
+            btn.addEventListener('mouseenter', () => setPreviewText(`${item.label}（${item.desc}）→ 預覽：「${item.s[0]}」`));
+            btn.addEventListener('click', () => {
+              if (!ensureHrActive()) return;
+              const st = getActiveHrStudent();
+              st.tags = st.tags || [];
+              if (st.tags.includes(item.id)) {
+                st.tags = st.tags.filter(t => t !== item.id);
+              } else {
+                st.tags.push(item.id);
+              }
+              setPreviewText(`${item.label}（${item.desc}）→ 預覽：「${item.s[0]}」`);
+              saveState();
+              renderHomeroomCategories();
+              updateHrSelectedCount();
+            });
+            wrap.appendChild(btn);
+          });
+          card.appendChild(wrap);
+        }
+
+        container.appendChild(card);
+      });
+      lucide.createIcons();
+    }
+
+    function setPreviewText(text) {
+      const el = document.getElementById('hrHoverPreview');
+      el.innerHTML = `<i data-lucide="info" class="w-3.5 h-3.5 text-teal-600 shrink-0"></i><span>${text}</span>`;
+      lucide.createIcons();
+    }
+
+    function ensureHrActive() {
+      if (!getActiveHrStudent()) {
+        showToast('請先在左側加入或選擇一位學生', 'warn');
+        return false;
+      }
+      return true;
+    }
+
+    function updateHrSelectedCount() {
+      const st = getActiveHrStudent();
+      const count = st ? ((st.tags?.length || 0) + (st.roles?.length || 0)) : 0;
+      document.getElementById('hrSelectedCount').textContent = `已選 ${count} 項`;
+    }
+
+    function renderHomeroomRoster() {
+      const list = document.getElementById('hrStudentList');
+      list.innerHTML = '';
+
+      const total = state.hrStudents.length;
+      const done = state.hrStudents.filter(s => s.comment && s.comment.trim()).length;
+      document.getElementById('hrProgressText').textContent = `已完成 ${done} / ${total} 位`;
+      const pct = total ? Math.round((done / total) * 100) : 0;
+      document.getElementById('hrProgressBar').style.width = `${pct}%`;
+
+      if (total === 0) {
+        list.innerHTML = '<li class="text-xs text-slate-400 text-center py-4">尚無學生名單，可貼上名單或按「放入範例」</li>';
+      } else {
+        state.hrStudents.forEach((st, idx) => {
+          const isActive = st.id === state.hrActiveId;
+          const hasComment = st.comment && st.comment.trim().length > 0;
+          const li = document.createElement('li');
+          li.className = `flex items-center justify-between px-2.5 py-1.5 rounded-lg cursor-pointer text-xs transition ${
+            isActive ? 'bg-teal-700 text-white font-semibold shadow-sm' : 'hover:bg-slate-100 text-slate-700'
+          }`;
+          li.innerHTML = `
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="w-5 text-center opacity-75 shrink-0">${st.seat || (idx + 1)}</span>
+              <span class="truncate">${st.name}</span>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              ${hasComment ? `<span class="w-2 h-2 rounded-full ${isActive ? 'bg-emerald-300' : 'bg-emerald-500'}" title="已完成評語"></span>` : ''}
+            </div>
+          `;
+          li.addEventListener('click', () => {
+            state.hrActiveId = st.id;
+            saveState();
+            renderHomeroomAll();
+          });
+          list.appendChild(li);
+        });
+      }
+
+      const activeIdx = state.hrStudents.findIndex(s => s.id === state.hrActiveId);
+      document.getElementById('btnHrPrev').disabled = activeIdx <= 0;
+      document.getElementById('btnHrNext').disabled = activeIdx < 0 || activeIdx >= total - 1;
+    }
+
+    function renderHomeroomActivePanel() {
+      const st = getActiveHrStudent();
+      const badge = document.getElementById('hrActiveBadge');
+      const nameEl = document.getElementById('hrActiveName');
+      const otherRoles = document.getElementById('hrOtherRoles');
+      const teacherNote = document.getElementById('hrTeacherNote');
+      const outText = document.getElementById('hrOutputText');
+
+      if (!st) {
+        badge.textContent = '尚未選取';
+        nameEl.textContent = '請先在左側加入或選擇學生';
+        otherRoles.value = '';
+        teacherNote.value = '';
+        outText.value = '';
+        document.getElementById('hrCharCount').textContent = '0 字';
+        updateHrSelectedCount();
+        return;
+      }
+
+      badge.textContent = st.seat ? `${st.seat} 號` : '已選取';
+      nameEl.textContent = st.name;
+      otherRoles.value = st.otherRoles || '';
+      teacherNote.value = st.teacherNote || '';
+      outText.value = st.comment || '';
+      document.getElementById('hrCharCount').textContent = `${(st.comment || '').length} 字`;
+      updateHrSelectedCount();
+    }
+
+    function renderHomeroomAll() {
+      renderHomeroomRoster();
+      renderHomeroomActivePanel();
+      renderHomeroomCategories();
+    }
+
+    // =========================================================================
+    // UI RENDERING — SUBJECT TEACHER
+    // =========================================================================
+
+    function getActiveSubject() {
+      return SUBJECTS.find(x => x.id === state.subSettings.subjectId) || SUBJECTS[0];
+    }
+
+    function renderSubjectPicker() {
+      const grid = document.getElementById('subSubjectGrid');
+      grid.innerHTML = '';
+      SUBJECTS.forEach(sub => {
+        const isActive = sub.id === state.subSettings.subjectId;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `px-2.5 py-1.5 rounded-lg text-xs font-medium transition flex items-center gap-1.5 border ${
+          isActive
+            ? 'bg-amber-600 text-white border-amber-600 shadow-sm'
+            : 'bg-white text-slate-700 border-slate-200 hover:bg-amber-50 hover:border-amber-300'
+        }`;
+        btn.innerHTML = `<i data-lucide="${sub.icon}" class="w-3.5 h-3.5"></i>${sub.name}`;
+        btn.addEventListener('click', () => {
+          state.subSettings.subjectId = sub.id;
+          // Auto select first class of this subject if any
+          const firstKey = Object.keys(state.subClasses).find(k => state.subClasses[k].subjectId === sub.id) || '';
+          state.subSettings.classKey = firstKey;
+          saveState();
+          renderSubjectAll();
+        });
+        grid.appendChild(btn);
+      });
+
+      const activeSub = getActiveSubject();
+      document.getElementById('subDimensionsPreview').innerHTML = `
+        <span class="font-bold text-amber-800">${activeSub.name} 評量面向：</span>
+        ${activeSub.dims.map(d => `<span class="px-2 py-0.5 rounded bg-white border border-amber-200 text-amber-900 font-medium">${d}</span>`).join('')}
+      `;
+      lucide.createIcons();
+    }
+
+    function renderSubjectClassSelect() {
+      const sel = document.getElementById('subClassSelect');
+      sel.innerHTML = '';
+      const keys = Object.keys(state.subClasses).filter(k => state.subClasses[k].subjectId === state.subSettings.subjectId);
+      if (keys.length === 0) {
+        const opt = document.createElement('option');
+        opt.value = '';
+        opt.textContent = '（尚無班級）';
+        sel.appendChild(opt);
+        state.subSettings.classKey = '';
+      } else {
+        if (!keys.includes(state.subSettings.classKey)) {
+          state.subSettings.classKey = keys[0];
+        }
+        keys.forEach(k => {
+          const opt = document.createElement('option');
+          opt.value = k;
+          opt.textContent = `${state.subClasses[k].className}（${state.subClasses[k].students.length} 人）`;
+          if (k === state.subSettings.classKey) opt.selected = true;
+          sel.appendChild(opt);
+        });
+      }
+    }
+
+    function renderSubjectTable() {
+      const activeSub = getActiveSubject();
+      const cls = state.subClasses[state.subSettings.classKey];
+      const titleEl = document.getElementById('subActiveTitle');
+      const head = document.getElementById('subTableHead');
+      const body = document.getElementById('subTableBody');
+      const empty = document.getElementById('subEmptyState');
+
+      if (!cls) {
+        titleEl.textContent = `${activeSub.name}｜尚未建立班級`;
+        head.innerHTML = '';
+        body.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+
+      empty.classList.add('hidden');
+      titleEl.textContent = `${activeSub.name}｜${cls.className}（共 ${cls.students.length} 位）`;
+
+      head.innerHTML = `
+        <tr>
+          <th class="py-2.5 px-2 text-left w-28">座號 / 姓名</th>
+          ${activeSub.dims.map(d => `<th class="py-2.5 px-2 text-center w-28">${d}</th>`).join('')}
+          <th class="py-2.5 px-2 text-left">評語預覽與編輯</th>
+          <th class="py-2.5 px-2 text-center w-20">操作</th>
+        </tr>
+      `;
+
+      body.innerHTML = '';
+      cls.students.forEach((st, sIdx) => {
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-slate-50/80 transition';
+
+        // Name cell
+        const tdName = document.createElement('td');
+        tdName.className = 'py-2.5 px-2 font-medium text-slate-800 whitespace-nowrap align-top';
+        tdName.textContent = st.seat ? `${st.seat} ${st.name}` : st.name;
+        tr.appendChild(tdName);
+
+        // 4 Star Rating cells
+        activeSub.dims.forEach((d, dIdx) => {
+          const td = document.createElement('td');
+          td.className = 'py-2 px-1 text-center align-top';
+          const score = st.scores?.[dIdx] || 4;
+          const wrap = document.createElement('div');
+          wrap.className = 'inline-flex items-center gap-0.5';
+          for (let v = 1; v <= 5; v++) {
+            const starBtn = document.createElement('button');
+            starBtn.type = 'button';
+            starBtn.title = `${d} ${v} 星`;
+            starBtn.className = `text-base leading-none transition ${v <= score ? 'text-amber-400 hover:text-amber-500' : 'text-slate-200 hover:text-amber-300'}`;
+            starBtn.textContent = '★';
+            starBtn.addEventListener('click', () => {
+              st.scores = st.scores || [4, 4, 4, 4];
+              st.scores[dIdx] = v;
+              saveState();
+              renderSubjectTable();
+            });
+            wrap.appendChild(starBtn);
+          }
+          td.appendChild(wrap);
+          tr.appendChild(td);
+        });
+
+        // Comment cell
+        const tdCom = document.createElement('td');
+        tdCom.className = 'py-2 px-2 align-top';
+        const ta = document.createElement('textarea');
+        ta.rows = 2;
+        ta.value = st.comment || '';
+        ta.placeholder = '點右側「產生」或上方「全班產生」';
+        ta.className = 'w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 bg-white focus:ring-2 focus:ring-teal-500 outline-none resize-y';
+        ta.addEventListener('input', () => {
+          st.comment = ta.value;
+          saveState();
+        });
+        tdCom.appendChild(ta);
+        tr.appendChild(tdCom);
+
+        // Action cell
+        const tdAct = document.createElement('td');
+        tdAct.className = 'py-2 px-2 text-center align-top space-y-1';
+        const genBtn = document.createElement('button');
+        genBtn.type = 'button';
+        genBtn.className = 'w-full py-1 px-2 rounded bg-teal-50 hover:bg-teal-100 text-teal-700 border border-teal-200 text-[11px] font-semibold';
+        genBtn.textContent = '產生';
+        genBtn.addEventListener('click', () => {
+          st.comment = generateSubjectComment(st, activeSub);
+          saveState();
+          renderSubjectTable();
+        });
+        const copyBtn = document.createElement('button');
+        copyBtn.type = 'button';
+        copyBtn.className = 'w-full py-1 px-2 rounded bg-slate-100 hover:bg-slate-200 text-slate-600 text-[11px] font-medium';
+        copyBtn.textContent = '複製';
+        copyBtn.addEventListener('click', () => {
+          if (!st.comment) return showToast('目前沒有可複製的評語', 'warn');
+          copyTextToClipboard(st.comment);
+        });
+        tdAct.appendChild(genBtn);
+        tdAct.appendChild(copyBtn);
+        tr.appendChild(tdAct);
+
+        body.appendChild(tr);
+      });
+    }
+
+    function renderSubjectAll() {
+      renderSubjectPicker();
+      renderSubjectClassSelect();
+      renderSubjectTable();
+    }
+
+    // =========================================================================
+    // MODE & SETTINGS BINDINGS
+    // =========================================================================
+
+    function applyModeUI() {
+      const isHr = state.mode === 'homeroom';
+      document.getElementById('viewHomeroom').classList.toggle('hidden', !isHr);
+      document.getElementById('viewSubject').classList.toggle('hidden', isHr);
+
+      const tHr = document.getElementById('tabHomeroom');
+      const tSub = document.getElementById('tabSubject');
+      if (isHr) {
+        tHr.className = 'px-3.5 py-2 rounded-lg text-sm font-semibold transition flex items-center gap-1.5 bg-white text-slate-900 shadow-sm';
+        tSub.className = 'px-3.5 py-2 rounded-lg text-sm font-semibold transition flex items-center gap-1.5 text-slate-600 hover:text-slate-900';
+        tHr.setAttribute('aria-selected', 'true');
+        tSub.setAttribute('aria-selected', 'false');
+      } else {
+        tSub.className = 'px-3.5 py-2 rounded-lg text-sm font-semibold transition flex items-center gap-1.5 bg-white text-slate-900 shadow-sm';
+        tHr.className = 'px-3.5 py-2 rounded-lg text-sm font-semibold transition flex items-center gap-1.5 text-slate-600 hover:text-slate-900';
+        tSub.setAttribute('aria-selected', 'true');
+        tHr.setAttribute('aria-selected', 'false');
+      }
+    }
+
+    function syncSettingsInputs() {
+      document.getElementById('privacyBanner').classList.toggle('hidden', !!state.bannerDismissed);
+      // HR settings
+      document.getElementById('hrClass').value = state.hrSettings.className;
+      document.getElementById('hrTone').value = state.hrSettings.tone;
+      document.getElementById('hrTarget').value = state.hrSettings.target;
+      document.getElementById('hrGrade').value = state.hrSettings.grade;
+      document.getElementById('hrLength').value = state.hrSettings.length;
+      document.getElementById('hrNameStyle').value = state.hrSettings.nameStyle;
+      document.getElementById('hrMaxChars').value = state.hrSettings.maxChars;
+      // Subject settings
+      document.getElementById('subTone').value = state.subSettings.tone;
+      document.getElementById('subTarget').value = state.subSettings.target;
+      document.getElementById('subNameStyle').value = state.subSettings.nameStyle;
+      document.getElementById('subMaxChars').value = state.subSettings.maxChars;
+    }
+
+    function bindEvents() {
+      // Banner
+      document.getElementById('btnDismissBanner').addEventListener('click', () => {
+        state.bannerDismissed = true;
+        saveState();
+        document.getElementById('privacyBanner').classList.add('hidden');
+      });
+      document.getElementById('btnClearAllData').addEventListener('click', () => {
+        openModal('清除所有本機資料', '<p>確定要清除這台瀏覽器內儲存的所有<strong>導師名單、科任班級與評語紀錄</strong>嗎？此動作無法復原，建議先匯出 Excel 備份。</p>', [
+          { text: '取消' },
+          {
+            text: '確定清除',
+            className: 'px-4 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold',
+            onClick: () => {
+              try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+              state = defaultState();
+              syncSettingsInputs();
+              applyModeUI();
+              renderHomeroomAll();
+              renderSubjectAll();
+              showToast('已清除所有本機資料');
+            }
+          }
+        ]);
+      });
+
+      // Tabs
+      document.getElementById('tabHomeroom').addEventListener('click', () => {
+        state.mode = 'homeroom';
+        saveState();
+        applyModeUI();
+      });
+      document.getElementById('tabSubject').addEventListener('click', () => {
+        state.mode = 'subject';
+        saveState();
+        applyModeUI();
+      });
+
+      // Modal close
+      document.getElementById('modalClose').addEventListener('click', closeModal);
+      document.getElementById('modalOverlay').addEventListener('click', (e) => {
+        if (e.target.id === 'modalOverlay') closeModal();
+      });
+
+      // HR Global Settings
+      ['hrClass', 'hrTone', 'hrTarget', 'hrGrade', 'hrLength', 'hrNameStyle', 'hrMaxChars'].forEach(id => {
+        const keyMap = { hrClass: 'className', hrTone: 'tone', hrTarget: 'target', hrGrade: 'grade', hrLength: 'length', hrNameStyle: 'nameStyle', hrMaxChars: 'maxChars' };
+        document.getElementById(id).addEventListener('input', (e) => {
+          state.hrSettings[keyMap[id]] = e.target.value;
+          saveState();
+        });
+      });
+
+      // HR Roster actions
+      document.getElementById('btnAddHrStudents').addEventListener('click', () => {
+        const raw = document.getElementById('hrRosterInput').value;
+        const parsed = parseRosterLines(raw);
+        if (parsed.length === 0) return showToast('請先輸入學生姓名', 'warn');
+        parsed.forEach(p => {
+          state.hrStudents.push({
+            id: uid(),
+            seat: p.seat,
+            name: p.name,
+            tags: [],
+            roles: [],
+            otherRoles: '',
+            teacherNote: '',
+            comment: ''
+          });
+        });
+        if (!state.hrActiveId && state.hrStudents.length > 0) {
+          state.hrActiveId = state.hrStudents[0].id;
+        }
+        document.getElementById('hrRosterInput').value = '';
+        saveState();
+        renderHomeroomAll();
+        showToast(`已加入 ${parsed.length} 位學生`);
+      });
+
+      document.getElementById('btnLoadSampleHr').addEventListener('click', () => {
+        const samples = [
+          { seat: '01', name: '林冠宇', tags: ['at_resp', 'ac_focus', 'so_lead', 'ta_sport'], roles: ['班長'], teacherNote: '校慶大隊接力拚到最後一棒、主動協助整合班務' },
+          { seat: '02', name: '陳宥希', tags: ['at_empathy', 'ac_note', 'ac_improve', 'li_tidy'], roles: ['學藝股長'], teacherNote: '英語歌唱比賽積極帶動小組排練' },
+          { seat: '03', name: '張宇辰', tags: ['at_polite', 'ac_careless', 'li_sleepy', 'ta_it'], roles: ['資訊小老師'], teacherNote: '' },
+          { seat: '04', name: '黃品妍', tags: ['ac_ask', 'so_shy', 'ac_shy_ask', 'ta_write'], roles: [], teacherNote: '週記觀察細膩且文字很有畫面感' }
+        ];
+        samples.forEach(sm => {
+          state.hrStudents.push({
+            id: uid(),
+            seat: sm.seat,
+            name: sm.name,
+            tags: [...sm.tags],
+            roles: [...sm.roles],
+            otherRoles: '',
+            teacherNote: sm.teacherNote,
+            comment: ''
+          });
+        });
+        state.hrActiveId = state.hrStudents[state.hrStudents.length - samples.length].id;
+        saveState();
+        renderHomeroomAll();
+        showToast('已放入 4 位國中範例學生');
+      });
+
+      document.getElementById('btnHrPrev').addEventListener('click', () => {
+        const idx = state.hrStudents.findIndex(s => s.id === state.hrActiveId);
+        if (idx > 0) {
+          state.hrActiveId = state.hrStudents[idx - 1].id;
+          saveState();
+          renderHomeroomAll();
+        }
+      });
+      document.getElementById('btnHrNext').addEventListener('click', () => {
+        const idx = state.hrStudents.findIndex(s => s.id === state.hrActiveId);
+        if (idx >= 0 && idx < state.hrStudents.length - 1) {
+          state.hrActiveId = state.hrStudents[idx + 1].id;
+          saveState();
+          renderHomeroomAll();
+        }
+      });
+
+      // HR extra fields
+      document.getElementById('hrOtherRoles').addEventListener('input', (e) => {
+        const st = getActiveHrStudent();
+        if (!st) return;
+        st.otherRoles = e.target.value;
+        saveState();
+      });
+      document.getElementById('hrTeacherNote').addEventListener('input', (e) => {
+        const st = getActiveHrStudent();
+        if (!st) return;
+        st.teacherNote = e.target.value;
+        saveState();
+      });
+      document.getElementById('hrOutputText').addEventListener('input', (e) => {
+        const st = getActiveHrStudent();
+        if (!st) return;
+        st.comment = e.target.value;
+        document.getElementById('hrCharCount').textContent = `${st.comment.length} 字`;
+        saveState();
+        renderHomeroomRoster();
+      });
+
+      // HR generate / shuffle / copy / clear
+      document.getElementById('btnHrGenerate').addEventListener('click', () => {
+        if (!ensureHrActive()) return;
+        const st = getActiveHrStudent();
+        st.comment = generateHomeroomComment(st);
+        saveState();
+        renderHomeroomAll();
+        showToast(`已為 ${st.name} 產生評語`);
+      });
+      document.getElementById('btnHrShuffle').addEventListener('click', () => {
+        if (!ensureHrActive()) return;
+        const st = getActiveHrStudent();
+        st.comment = generateHomeroomComment(st);
+        saveState();
+        renderHomeroomAll();
+        showToast('已換一種說法');
+      });
+      document.getElementById('btnHrCopyOne').addEventListener('click', () => {
+        const st = getActiveHrStudent();
+        if (!st || !st.comment) return showToast('目前沒有可複製的評語', 'warn');
+        copyTextToClipboard(st.comment);
+      });
+      document.getElementById('btnHrClearTags').addEventListener('click', () => {
+        if (!ensureHrActive()) return;
+        const st = getActiveHrStudent();
+        st.tags = [];
+        st.roles = [];
+        saveState();
+        renderHomeroomAll();
+        showToast('已清除此學生的勾選標籤');
+      });
+
+      // HR Batch actions
+      document.getElementById('btnHrBatchGen').addEventListener('click', () => {
+        let count = 0;
+        state.hrStudents.forEach(st => {
+          if (!st.comment || !st.comment.trim()) {
+            st.comment = generateHomeroomComment(st);
+            count++;
+          }
+        });
+        saveState();
+        renderHomeroomAll();
+        showToast(count > 0 ? `已一次產生 ${count} 位學生評語` : '全班皆已完成評語');
+      });
+
+      document.getElementById('btnHrOverview').addEventListener('click', () => {
+        if (state.hrStudents.length === 0) return showToast('尚無學生資料', 'warn');
+        const html = `
+          <div class="space-y-3">
+            ${state.hrStudents.map((st, i) => `
+              <div class="p-3 rounded-xl border border-slate-200 bg-slate-50/70">
+                <div class="flex items-center justify-between mb-1">
+                  <span class="font-bold text-slate-900">${st.seat || (i + 1)} ${st.name}</span>
+                  <span class="text-xs text-slate-500">${(st.comment || '').length} 字</span>
+                </div>
+                <p class="text-xs leading-relaxed text-slate-700 whitespace-pre-wrap">${st.comment || '<span class="text-slate-400">（尚未產生）</span>'}</p>
+              </div>
+            `).join('')}
+          </div>
+        `;
+        openModal(`${state.hrSettings.className || '本班'} 導師評語總覽`, html);
+      });
+
+      document.getElementById('btnHrDupCheck').addEventListener('click', () => {
+        const dups = findDuplicateSentences(state.hrStudents);
+        if (dups.length === 0) {
+          openModal('重複句檢查結果', '<div class="py-6 text-center text-emerald-700 font-medium">太棒了！目前全班評語沒有發現重複超過 2 次的長句。</div>');
+        } else {
+          const html = `
+            <p class="text-xs text-slate-500 mb-2">以下句子在多位學生的評語中重複出現，建議可點擊「換個說法」或手動微調：</p>
+            <div class="space-y-2.5">
+              ${dups.map(d => `
+                <div class="p-3 rounded-xl border border-amber-200 bg-amber-50/70">
+                  <p class="text-xs font-medium text-slate-800">「${d.sent}」</p>
+                  <p class="text-[11px] text-amber-800 mt-1">重複學生（${d.who.length} 人）：${d.who.join('、')}</p>
+                </div>
+              `).join('')}
+            </div>
+          `;
+          openModal(`重複句檢查（發現 ${dups.length} 句）`, html);
+        }
+      });
+
+      document.getElementById('btnHrCopyAll').addEventListener('click', () => {
+        if (state.hrStudents.length === 0) return showToast('尚無學生資料', 'warn');
+        const text = state.hrStudents.map((st, i) => `${st.seat || (i + 1)} ${st.name}\t${(st.comment || '').replace(/\n/g, ' ')}`).join('\n');
+        copyTextToClipboard(text);
+      });
+
+      document.getElementById('btnHrExportCsv').addEventListener('click', () => {
+        if (state.hrStudents.length === 0) return showToast('尚無學生資料', 'warn');
+        const rows = [['班級', '座號', '姓名', '評語', '字數']];
+        state.hrStudents.forEach((st, i) => {
+          rows.push([state.hrSettings.className, st.seat || (i + 1), st.name, st.comment || '', (st.comment || '').length]);
+        });
+        downloadCsv(`導師評語_${state.hrSettings.className || '班級'}.csv`, rows);
+      });
+
+      document.getElementById('btnHrClearClass').addEventListener('click', () => {
+        if (state.hrStudents.length === 0) return;
+        openModal('清空全班名單', '<p>確定要清空目前導師專區的全班名單與評語嗎？</p>', [
+          { text: '取消' },
+          {
+            text: '確定清空',
+            className: 'px-4 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold',
+            onClick: () => {
+              state.hrStudents = [];
+              state.hrActiveId = null;
+              saveState();
+              renderHomeroomAll();
+              showToast('已清空全班名單');
+            }
+          }
+        ]);
+      });
+
+      // Subject Global Settings
+      ['subTone', 'subTarget', 'subNameStyle', 'subMaxChars'].forEach(id => {
+        const keyMap = { subTone: 'tone', subTarget: 'target', subNameStyle: 'nameStyle', subMaxChars: 'maxChars' };
+        document.getElementById(id).addEventListener('input', (e) => {
+          state.subSettings[keyMap[id]] = e.target.value;
+          saveState();
+        });
+      });
+
+      document.getElementById('subClassSelect').addEventListener('change', (e) => {
+        state.subSettings.classKey = e.target.value;
+        saveState();
+        renderSubjectTable();
+      });
+
+      document.getElementById('btnSubCreateClass').addEventListener('click', () => {
+        const name = document.getElementById('subNewClassName').value.trim();
+        const rosterRaw = document.getElementById('subNewRoster').value;
+        if (!name) return showToast('請輸入班級名稱（如：803）', 'warn');
+        const parsed = parseRosterLines(rosterRaw);
+        if (parsed.length === 0) return showToast('請輸入至少一位學生姓名', 'warn');
+        const key = `${state.subSettings.subjectId}::${name}`;
+        state.subClasses[key] = {
+          subjectId: state.subSettings.subjectId,
+          className: name,
+          students: parsed.map(p => ({ id: uid(), seat: p.seat, name: p.name, scores: [4, 4, 4, 4], comment: '' }))
+        };
+        state.subSettings.classKey = key;
+        document.getElementById('subNewClassName').value = '';
+        document.getElementById('subNewRoster').value = '';
+        saveState();
+        renderSubjectAll();
+        showToast(`已建立 ${getActiveSubject().name}｜${name}`);
+      });
+
+      document.getElementById('btnSubLoadSample').addEventListener('click', () => {
+        const sub = getActiveSubject();
+        const name = '803範例班';
+        const key = `${sub.id}::${name}`;
+        state.subClasses[key] = {
+          subjectId: sub.id,
+          className: name,
+          students: [
+            { id: uid(), seat: '01', name: '王致遠', scores: [5, 5, 4, 5], comment: '' },
+            { id: uid(), seat: '02', name: '張語桐', scores: [4, 4, 5, 4], comment: '' },
+            { id: uid(), seat: '03', name: '李柏翰', scores: [3, 2, 3, 2], comment: '' },
+            { id: uid(), seat: '04', name: '周芯妤', scores: [5, 4, 4, 4], comment: '' }
+          ]
+        };
+        state.subSettings.classKey = key;
+        saveState();
+        renderSubjectAll();
+        showToast(`已載入 ${sub.name} 範例班`);
+      });
+
+      document.getElementById('btnSubDeleteClass').addEventListener('click', () => {
+        const key = state.subSettings.classKey;
+        if (!key || !state.subClasses[key]) return;
+        openModal('刪除此班級', `<p>確定要刪除 <strong>${state.subClasses[key].className}</strong> 的名單與評語嗎？</p>`, [
+          { text: '取消' },
+          {
+            text: '確定刪除',
+            className: 'px-4 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold',
+            onClick: () => {
+              delete state.subClasses[key];
+              state.subSettings.classKey = '';
+              saveState();
+              renderSubjectAll();
+              showToast('已刪除班級');
+            }
+          }
+        ]);
+      });
+
+      document.getElementById('btnSubAddStudentInline').addEventListener('click', () => {
+        const cls = state.subClasses[state.subSettings.classKey];
+        if (!cls) return showToast('請先建立或選擇班級', 'warn');
+        const box = document.createElement('div');
+        box.className = 'space-y-2';
+        box.innerHTML = `<p class="text-xs text-slate-600">輸入要新增的學生（一行一位，可含座號）：</p>
+          <textarea id="inlineSubAddTa" rows="4" class="w-full p-2.5 text-sm rounded-lg border border-slate-300 outline-none focus:ring-2 focus:ring-teal-500" placeholder="05 許承翰"></textarea>`;
+        openModal('新增學生', box, [
+          { text: '取消' },
+          {
+            text: '加入班級',
+            className: 'px-4 py-1.5 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold',
+            onClick: () => {
+              const parsed = parseRosterLines(document.getElementById('inlineSubAddTa').value);
+              parsed.forEach(p => cls.students.push({ id: uid(), seat: p.seat, name: p.name, scores: [4, 4, 4, 4], comment: '' }));
+              saveState();
+              renderSubjectAll();
+              if (parsed.length) showToast(`已新增 ${parsed.length} 位學生`);
+            }
+          }
+        ]);
+      });
+
+      document.getElementById('btnSubGenAll').addEventListener('click', () => {
+        const cls = state.subClasses[state.subSettings.classKey];
+        if (!cls) return showToast('請先建立班級', 'warn');
+        const sub = getActiveSubject();
+        cls.students.forEach(st => {
+          st.comment = generateSubjectComment(st, sub);
+        });
+        saveState();
+        renderSubjectTable();
+        showToast(`已完成 ${cls.students.length} 位科任評語`);
+      });
+
+      document.getElementById('btnSubDupCheck').addEventListener('click', () => {
+        const cls = state.subClasses[state.subSettings.classKey];
+        if (!cls) return showToast('尚無班級資料', 'warn');
+        const dups = findDuplicateSentences(cls.students);
+        if (dups.length === 0) {
+          openModal('重複句檢查結果', '<div class="py-6 text-center text-emerald-700 font-medium">目前沒有發現重複超過 2 次的長句！</div>');
+        } else {
+          const html = dups.map(d => `
+            <div class="p-3 rounded-xl border border-amber-200 bg-amber-50/70">
+              <p class="text-xs font-medium text-slate-800">「${d.sent}」</p>
+              <p class="text-[11px] text-amber-800 mt-1">重複學生（${d.who.length} 人）：${d.who.join('、')}</p>
+            </div>
+          `).join('');
+          openModal(`重複句檢查（發現 ${dups.length} 句）`, html);
+        }
+      });
+
+      document.getElementById('btnSubCopyAll').addEventListener('click', () => {
+        const cls = state.subClasses[state.subSettings.classKey];
+        if (!cls) return showToast('尚無班級資料', 'warn');
+        const text = cls.students.map((st, i) => `${st.seat || (i + 1)} ${st.name}\t${(st.comment || '').replace(/\n/g, ' ')}`).join('\n');
+        copyTextToClipboard(text);
+      });
+
+      document.getElementById('btnSubExportCsv').addEventListener('click', () => {
+        const cls = state.subClasses[state.subSettings.classKey];
+        if (!cls) return showToast('尚無班級資料', 'warn');
+        const sub = getActiveSubject();
+        const rows = [['科目', '班級', '座號', '姓名', ...sub.dims, '評語']];
+        cls.students.forEach((st, i) => {
+          rows.push([sub.name, cls.className, st.seat || (i + 1), st.name, ...(st.scores || [4,4,4,4]), st.comment || '']);
+        });
+        downloadCsv(`科任評語_${sub.name}_${cls.className}.csv`, rows);
+      });
+    }
+
+    // =========================================================================
+    // INIT
+    // =========================================================================
+
+    function init() {
+      syncSettingsInputs();
+      applyModeUI();
+      bindEvents();
+      renderHomeroomAll();
+      renderSubjectAll();
+      lucide.createIcons();
+    }
+
+    window.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>
